@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="librarium_canvas">#F7F3EC</color>
+    <color name="librarium_surface">#FFFCF7</color>
+    <color name="librarium_ink">#332D27</color>
+</resources>

@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LIBRARIUM</string>
+    <string name="nav_home">Главная</string>
+    <string name="nav_library">Библиотека</string>
+    <string name="nav_statistics">Статистика</string>
+    <string name="nav_settings">Настройки</string>
+
+    <string name="action_save">Сохранить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_add">Добавить</string>
+    <string name="action_edit">Изменить</string>
+    <string name="action_back">Назад</string>
+    <string name="action_close">Закрыть</string>
+    <string name="action_retry">Повторить</string>
+    <string name="action_confirm">Подтвердить</string>
+    <string name="action_search">Поиск</string>
+    <string name="action_clear">Очистить</string>
+    <string name="state_loading">Загрузка…</string>
+    <string name="state_error">Не удалось загрузить данные</string>
+
+    <!-- Library -->
+    <string name="search_placeholder">Название, автор, серия</string>
+    <string name="filter_all">Все</string>
+    <string name="sort_title">По названию</string>
+    <string name="sort_author">По автору</string>
+    <string name="sort_date_added">По дате добавления</string>
+    <string name="sort_start_date">По дате начала</string>
+    <string name="sort_completion_date">По дате завершения</string>
+    <string name="sort_last_activity">По активности</string>
+    <string name="view_grid">Сетка</string>
+    <string name="view_list">Список</string>
+    <string name="tab_works">Произведения</string>
+    <string name="tab_series">Циклы</string>
+    <string name="tab_collections">Сборники</string>
+    <string name="library_empty_title">Пока нет произведений</string>
+    <string name="library_empty_message">Добавьте книгу вручную или найдите её в каталоге.</string>
+    <string name="library_empty_filtered">Ничего не найдено</string>
+    <string name="library_empty_filtered_message">Измените запрос или сбросьте фильтры.</string>
+    <string name="series_empty_title">Пока нет циклов</string>
+    <string name="series_empty_message">Создайте цикл и расставьте произведения по порядку.</string>
+    <string name="collections_empty_title">Пока нет сборников</string>
+    <string name="collections_empty_message">Сборник объединяет произведения, которые вы читаете как один том.</string>
+    <string name="label_sort">Сортировка</string>
+    <string name="label_filters">Фильтры</string>
+    <string name="label_more">Ещё</string>
+    <string name="label_unknown_author">Автор не указан</string>
+
+    <!-- Work editor and details -->
+    <string name="work_new_title">Новое произведение</string>
+    <string name="work_edit_title">Редактирование произведения</string>
+    <string name="field_title">Название</string>
+    <string name="field_subtitle">Подзаголовок</string>
+    <string name="field_authors">Авторы через запятую</string>
+    <string name="field_description">Описание</string>
+    <string name="field_year">Год издания</string>
+    <string name="field_language">Язык</string>
+    <string name="field_pages">Страниц</string>
+    <string name="field_type">Тип произведения</string>
+    <string name="work_type_novel">Роман</string>
+    <string name="work_type_novella">Повесть</string>
+    <string name="work_type_short_story">Рассказ</string>
+    <string name="work_type_non_fiction">Нон-фикшн</string>
+    <string name="work_type_play">Пьеса</string>
+    <string name="work_type_poetry">Поэзия</string>
+    <string name="work_type_other">Другое</string>
+    <string name="work_not_found">Произведение не найдено</string>
+    <string name="work_series_section">Циклы</string>
+    <string name="work_collections_section">Сборники</string>
+    <string name="work_history_section">История чтения</string>
+    <string name="work_no_history">Чтение ещё не начато.</string>
+    <string name="work_active_time">Активное время</string>
+    <string name="work_calendar_span">Календарная длительность</string>
+    <string name="work_delete_title">Удалить произведение?</string>
+    <string name="work_delete_message">История чтения и все сессии будут удалены. Это действие нельзя отменить.</string>
+    <string name="work_saved">Сохранено</string>
+    <string name="work_save_error">Не удалось сохранить произведение</string>
+    <string name="value_not_available">—</string>
+    <string name="calendar_days_value">%1$d %2$s</string>
+    <string name="label_started_on">Начато: %1$s</string>
+    <string name="label_completed_on">Завершено: %1$s</string>
+    <string name="label_added">Добавлено</string>
+    <string name="a11y_cover_of">Обложка книги «%1$s»</string>
+    <string name="progress_works">%1$d из %2$d произведений</string>
+
+    <string name="status_planned">В планах</string>
+    <string name="status_in_progress">Читаю</string>
+    <string name="status_paused">На паузе</string>
+    <string name="status_completed">Завершено</string>
+    <string name="status_abandoned">Отложено</string>
+    <string name="status_listening">Слушаю</string>
+
+    <string name="format_ebook">Электронная</string>
+    <string name="format_audio">Аудио</string>
+    <string name="format_paper">Бумажная</string>
+
+    <string name="unit_hour_short">ч</string>
+    <string name="unit_minute_short">мин</string>
+    <string name="unit_day_short">дн.</string>
+
+    <string name="action_done">Готово</string>
+    <string name="action_ok">ОК</string>
+    <string name="action_remove">Убрать</string>
+    <string name="action_move_up">Выше</string>
+    <string name="action_move_down">Ниже</string>
+    <string name="action_add_book">Добавить книгу</string>
+    <string name="action_add_manually">Добавить вручную</string>
+    <string name="action_find_online">Найти в каталоге</string>
+    <string name="action_choose_cover">Выбрать обложку</string>
+    <string name="action_change_cover">Заменить обложку</string>
+    <string name="action_go_home">На главную</string>
+
+    <!-- Home -->
+    <string name="home_greeting_morning">Доброе утро</string>
+    <string name="home_greeting_day">Добрый день</string>
+    <string name="home_greeting_evening">Добрый вечер</string>
+    <string name="home_now_reading">Сейчас читаю</string>
+    <string name="home_now_listening">Сейчас слушаю</string>
+    <string name="home_month_summary">Этот месяц</string>
+    <string name="home_recently_completed">Недавно завершено</string>
+    <string name="home_empty_title">Полка пока пуста</string>
+    <string name="home_empty_message">Добавьте первую книгу — это займёт несколько секунд.</string>
+    <string name="home_timer_running">Идёт таймер чтения</string>
+    <string name="home_timer_open">Открыть таймер</string>
+    <string name="home_completed_this_month">%1$d завершено</string>
+    <string name="home_active_time">%1$s за месяц</string>
+    <string name="state_empty">Пока ничего нет</string>
+
+    <!-- Reading engine -->
+    <string name="reading_start_ebook">Начать читать</string>
+    <string name="reading_start_audio">Начать слушать</string>
+    <string name="reading_open_record">Открыть запись</string>
+    <string name="reading_pause">Пауза</string>
+    <string name="reading_resume">Вернуться к чтению</string>
+    <string name="reading_complete">Завершить</string>
+    <string name="reading_abandon">Отложить</string>
+    <string name="reading_add_planned">Добавить в планы</string>
+    <string name="reading_reread">Перечитать</string>
+    <string name="reading_timer_start">Старт</string>
+    <string name="reading_timer_stop">Стоп</string>
+    <string name="reading_timer_running">Идёт таймер</string>
+    <string name="reading_manual_add">Добавить сессию</string>
+    <string name="reading_manual_date">Дата сессии</string>
+    <string name="reading_manual_minutes">Длительность, минут</string>
+    <string name="reading_sessions">Сессии</string>
+    <string name="reading_no_sessions">Пока нет сессий.</string>
+    <string name="reading_session_timer">Таймер</string>
+    <string name="reading_session_manual">Вручную</string>
+    <string name="reading_completion_date">Дата завершения</string>
+    <string name="reading_start_date">Дата начала</string>
+    <string name="reading_timer_confirm_title">Проверьте длительность</string>
+    <string name="reading_timer_confirm_message">Похоже, устройство перезагружалось или системное время изменилось. Укажите фактическую длительность сессии.</string>
+    <string name="reading_timer_discard">Отменить сессию</string>
+    <string name="reading_delete_record_title">Удалить запись чтения?</string>
+    <string name="reading_delete_record_message">Сессии этой записи будут удалены безвозвратно.</string>
+    <string name="reading_audiobook_note">Для аудиокниг учитываются только даты начала и завершения.</string>
+    <string name="reading_record_title">Чтение</string>
+    <string name="reading_status">Статус</string>
+    <string name="reading_active_time">Активное время</string>
+    <string name="reading_calendar_span">Календарная длительность</string>
+    <string name="reading_no_start_date">Дата начала не указана</string>
+    <string name="reading_all_sessions">Все сессии</string>
+    <string name="minutes_value">%1$s мин</string>
+    <string name="duration_hours_minutes">%1$d ч %2$02d мин</string>
+
+    <!-- Collections and series -->
+    <string name="collections_title">Сборники</string>
+    <string name="collection_new_title">Новый сборник</string>
+    <string name="collection_edit_title">Редактирование сборника</string>
+    <string name="series_title">Циклы</string>
+    <string name="series_new_title">Новый цикл</string>
+    <string name="series_edit_title">Редактирование цикла</string>
+    <string name="field_name">Название</string>
+    <string name="field_editor">Автор или составитель</string>
+    <string name="field_publisher">Издательство</string>
+    <string name="field_isbn">ISBN</string>
+    <string name="field_position">Позиция</string>
+    <string name="field_position_label">Подпись позиции</string>
+    <string name="group_add_work">Добавить произведение</string>
+    <string name="group_members">Состав</string>
+    <string name="group_no_members">Состав пока пуст.</string>
+    <string name="group_total_time">Активное время</string>
+    <string name="collection_cover">Обложка сборника</string>
+    <string name="series_cover">Обложка цикла</string>
+    <string name="work_picker_title">Выберите произведение</string>
+    <string name="work_picker_empty">Сначала добавьте произведения в библиотеку.</string>
+    <string name="work_picker_search">Поиск произведения</string>
+    <string name="group_delete_title">Удалить?</string>
+    <string name="group_delete_message">Произведения останутся в библиотеке.</string>
+    <string name="series_delete_title">Удалить цикл?</string>
+    <string name="collection_delete_title">Удалить сборник?</string>
+    <string name="series_delete_message">Произведения останутся в библиотеке.</string>
+    <string name="collection_delete_message">Произведения останутся в библиотеке.</string>
+    <string name="mark_completed">Отметить завершённым</string>
+    <string name="series_position_value">Позиция %1$s</string>
+    <string name="group_saved">Сохранено</string>
+
+    <!-- Catalogue -->
+    <string name="catalog_title">Поиск книг</string>
+    <string name="catalog_hint">Название, автор или ISBN</string>
+    <string name="catalog_search">Найти</string>
+    <string name="catalog_idle_title">Найдите книгу</string>
+    <string name="catalog_idle_message">Поиск идёт в Google Books и Open Library. Ручное добавление доступно всегда.</string>
+    <string name="catalog_no_results">Ничего не найдено</string>
+    <string name="catalog_no_results_message">Попробуйте другой запрос или добавьте книгу вручную.</string>
+    <string name="catalog_partial_failure">Часть источников недоступна, показаны остальные результаты.</string>
+    <string name="catalog_all_failed">Источники недоступны. Добавьте книгу вручную — библиотека работает офлайн.</string>
+    <string name="catalog_source">Источник: %1$s</string>
+    <string name="source_google_books">Google Books</string>
+    <string name="source_open_library">Open Library</string>
+    <string name="catalog_import">Добавить в библиотеку</string>
+    <string name="catalog_imported">Уже добавлено</string>
+    <string name="catalog_attribution">Метаданные предоставлены Google Books и Open Library.</string>
+    <string name="catalog_error">Не удалось выполнить поиск</string>
+    <string name="catalog_isbn">ISBN: %1$s</string>
+    <string name="catalog_year">Год: %1$s</string>
+
+    <!-- Statistics -->
+    <string name="statistics_title">Статистика</string>
+    <string name="stat_total_works">Произведений</string>
+    <string name="stat_unique_completed">Прочитано произведений</string>
+    <string name="stat_completed_records">Завершённых прочтений</string>
+    <string name="stat_this_month">В этом месяце</string>
+    <string name="stat_this_year">В этом году</string>
+    <string name="stat_total_time">Активное время чтения</string>
+    <string name="stat_avg_time">Среднее время на книгу</string>
+    <string name="stat_avg_days">Средняя календарная длительность</string>
+    <string name="stat_monthly_completions">Завершения по месяцам</string>
+    <string name="stat_monthly_time">Время чтения по месяцам</string>
+    <string name="stat_top_authors">Авторы по завершённым произведениям</string>
+    <string name="stat_formats">Форматы</string>
+    <string name="stat_groups">Циклы и сборники</string>
+    <string name="stat_no_data">Нет данных</string>
+    <string name="stat_books_value">%1$d книг</string>
+    <string name="stat_days_value">%1$s дн.</string>
+    <string name="stat_empty_title">Статистика пока пуста</string>
+    <string name="stat_empty_message">Завершите первое произведение, чтобы увидеть цифры.</string>
+    <string name="stat_unique_hint">Перечитывания увеличивают число прочтений, но не число произведений.</string>
+
+
+    <!-- Settings and backup -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_library_section">Библиотека</string>
+    <string name="settings_data_section">Данные</string>
+    <string name="settings_about_section">О приложении</string>
+    <string name="settings_backup">Резервное копирование</string>
+    <string name="settings_backup_hint">ZIP-архив с JSON и локальными обложками.</string>
+    <string name="settings_export">Экспорт библиотеки</string>
+    <string name="settings_import">Импорт библиотеки</string>
+    <string name="settings_version">Версия %1$s</string>
+    <string name="settings_counts">%1$d произведений, %2$d записей чтения</string>
+    <string name="settings_offline_note">Все данные хранятся только на устройстве.</string>
+    <string name="backup_title">Резервное копирование</string>
+    <string name="backup_export_success">Резервная копия создана</string>
+    <string name="backup_export_error">Не удалось создать резервную копию</string>
+    <string name="backup_import_title">Импорт библиотеки</string>
+    <string name="backup_preview_message">Архив содержит %1$d произведений, %2$d записей чтения и %3$d обложек.</string>
+    <string name="backup_import_merge">Объединить с текущей</string>
+    <string name="backup_import_replace">Заменить библиотеку</string>
+    <string name="backup_replace_warning">Текущая библиотека будет полностью заменена данными архива.</string>
+    <string name="backup_import_success">Импортировано произведений: %1$d</string>
+    <string name="backup_import_error">Не удалось импортировать архив</string>
+    <string name="backup_created_at">Создано: %1$s</string>
+    <string name="backup_version">Версия архива: %1$d</string>
+    <string name="backup_open_error">Не удалось открыть файл</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Не удалось выполнить действие</string>
+    <string name="error_empty_title">Введите название</string>
+    <string name="error_invalid_year">Проверьте год издания</string>
+    <string name="error_invalid_pages">Проверьте количество страниц</string>
+    <string name="error_active_record">У произведения уже есть активная запись чтения.</string>
+    <string name="error_invalid_transition">Такое изменение статуса недоступно.</string>
+    <string name="error_completion_before_start">Дата завершения не может быть раньше даты начала.</string>
+    <string name="error_timer_running">Сначала остановите таймер.</string>
+    <string name="error_timer_not_found">Активный таймер не найден.</string>
+    <string name="error_record_not_ebook">Сессии доступны только для электронных книг.</string>
+    <string name="error_invalid_duration">Укажите корректную длительность.</string>
+    <string name="error_duplicate_membership">Это произведение уже добавлено.</string>
+    <string name="error_backup_invalid">Архив повреждён или несовместим.</string>
+    <string name="error_backup_version">Версия архива не поддерживается.</string>
+    <string name="error_io">Ошибка доступа к файлу.</string>
+    <string name="error_group_not_found">Запись не найдена.</string>
+    <string name="error_record_not_found">Запись чтения не найдена.</string>
+    <string name="error_network">Нет доступа к сети.</string>
+    <string name="error_unknown">Неизвестная ошибка.</string>
+    <string name="error_no_open_timer">Нет активного таймера.</string>
+
+
+</resources>
