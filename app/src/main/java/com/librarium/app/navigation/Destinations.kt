@@ -27,12 +27,14 @@ object Routes {
     const val BACKUP = "backup"
 
     fun workDetail(workId: String) = "work/$workId"
-    fun workEdit(workId: String?) = "work-edit?workId=${workId.orEmpty()}"
+    fun workEdit(workId: String?) = if (workId.isNullOrBlank()) "work-edit" else "work-edit?workId=$workId"
     fun readingRecord(recordId: String) = "reading/$recordId"
     fun collectionDetail(collectionId: String) = "collection/$collectionId"
-    fun collectionEdit(collectionId: String?) = "collection-edit?collectionId=${collectionId.orEmpty()}"
+    fun collectionEdit(collectionId: String?) =
+        if (collectionId.isNullOrBlank()) "collection-edit" else "collection-edit?collectionId=$collectionId"
     fun seriesDetail(seriesId: String) = "series/$seriesId"
-    fun seriesEdit(seriesId: String?) = "series-edit?seriesId=${seriesId.orEmpty()}"
+    fun seriesEdit(seriesId: String?) =
+        if (seriesId.isNullOrBlank()) "series-edit" else "series-edit?seriesId=$seriesId"
 }
 
 data class TopLevelDestination(
