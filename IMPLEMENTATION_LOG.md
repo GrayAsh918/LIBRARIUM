@@ -161,3 +161,66 @@ Instrumentation/UI tests are not included yet; no device/emulator was started in
     when a real orchestration need appears.
   - KSP/Room must be re-run after schema changes; add explicit migrations when version 2 appears.
 
+
+## 2026-11-28 — Catalogue reliability, Russian coverage and work type fix
+
+### Audit result
+
+- Google Books keyless queries returned HTTP 429 `RESOURCE_EXHAUSTED` with
+  `quota_limit_value: "0"` for the anonymous project. The URL, Retrofit setup, UTF-8 query
+  encoding and INTERNET permission were correct; the provider itself refuses keyless traffic on
+  the tested network.
+- Open Library returned 200 and good English results, but 0 documents for several Russian titles
+  and occasional 30+ second responses.
+- The old UI showed `catalog_all_failed` whenever results were empty and any provider failed,
+  so a valid empty Open Library answer plus the Google 429 produced «Источники недоступны».
+- There was no cache, debounce, pagination, per-provider timeout or provider status.
+- `WorkEditScreen` attached `Modifier.clickable` to a read-only `OutlinedTextField`; the field
+  consumed pointer input, so the work-type menu never opened.
+
+Full evidence and the source comparison table: `docs/CATALOGUE_RESEARCH.md`.
+
+### Changes
+
+- New provider contract `BookSearchProvider` with typed outcomes
+  (`SUCCESS/EMPTY/UNAVAILABLE/RATE_LIMITED/TIMEOUT`), independent timeouts and cancellation.
+- `OpenLibraryProvider` rewritten with `Response<T>`, page support, error mapping and sources.
+- `WikidataProvider` added: Wikipedia Search API only discovers Wikidata items; metadata comes from
+  Wikidata claims (CC0). P31 filtering excludes films/series/people; title relevance ordering.
+- `GoogleBooksProvider` kept as best effort; 429 is a provider state, never a global failure.
+- `SearchCoordinator` runs providers concurrently, emits partial snapshots, retries only transient
+  failures once, and cancels in-flight work with the collector.
+- `SearchResultDeduplicator` merges only equal ISBN or title+primary author+year; keeps different
+  editions; unions source identifiers; never fills known values with blanks.
+- Room schema v2 adds `catalogue_cache` with a 7-day freshness window and a real v1→v2 migration.
+- Import creates Work + Edition + ExternalReference transactionally; duplicate ISBN import reuses
+  the existing work/edition.
+- Catalogue UI: debounce, explicit retry, next-page button, compact provider statuses, cached and
+  offline notes, partial-result note; all-source failure is shown only without results/cache.
+- Work types extended: NOVEL, NOVELLA, SHORT_STORY, STORY_COLLECTION, NOVELETTE, NOVELETTA, POEM,
+  PLAY, ESSAY, NON_FICTION, POETRY, OTHER. Selector is an `OutlinedButton` + `DropdownMenu`
+  (`WorkTypeSelector`), usable by touch and TalkBack. Unknown legacy values fall back to OTHER.
+- New strings are in `res/values/strings.xml`; no hard-coded user-facing text added.
+
+### Real HTTP checks (development PC, not a device)
+
+The app's Kotlin providers were run against live endpoints for eight control queries. Results:
+Open Library 15/5/20/20/4 documents for the working queries, Wikidata 1–3 literature items,
+Google Books `RATE_LIMITED` for every query. RU/EN books are found; «Страж» А. Пехова is absent
+from all keyless sources. Raw output: `app/build/audit/live-results.txt` (generated, not committed).
+
+### Verification observed
+
+- `.\gradlew.bat testDebugUnitTest` — BUILD SUCCESSFUL, 86 JVM tests, 0 failures (18 suites).
+- `.\gradlew.bat lintDebug` — BUILD SUCCESSFUL.
+- `.\gradlew.bat assembleDebug` — BUILD SUCCESSFUL.
+- No device/emulator was connected, so instrumentation tests and on-device checks were not run.
+  This is recorded as a blocker, not claimed as passed.
+
+### Remaining limitations
+
+- Google Books keyless 429; no key added.
+- Wikidata has no covers and often no ISBN for Russian books.
+- Some modern Russian books are missing from keyless sources; manual add stays first-class.
+- No device verification; no Compose instrumentation suite.
+
