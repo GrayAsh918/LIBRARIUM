@@ -67,10 +67,13 @@ Exit gate: all collection/series acceptance scenarios pass.
 ## Phase 5 — External catalogue integration
 
 - [x] Provider interface and normalized catalogue model.
-- [x] Google Books adapter.
+- [x] Google Books adapter (best effort; keyless endpoint can return HTTP 429).
 - [x] Open Library adapter.
-- [x] Search aggregation with partial-failure handling.
+- [x] Wikidata/Wikipedia supplemental adapter for Russian metadata.
+- [x] Search aggregation with per-provider statuses, timeouts, cancellation and partial results.
 - [x] Conservative deduplication and edition matching.
+- [x] Seven-day search cache and offline cached results (Room v2).
+- [x] Debounced search, retry and next-page loading.
 - [ ] Search result selection/edit-before-save. (Results are imported, then fully editable in the
   work editor; there is no pre-save edit form inside the search screen.)
 - [x] Download selected cover to local storage.
@@ -99,7 +102,8 @@ Exit gate: all displayed metrics reconcile with database fixtures.
 - [ ] Accessibility and font-scale pass. (Content descriptions, 48dp targets, semantic chart labels
   and sp-based typography are in place; a TalkBack/font-scale device pass is still pending.)
 - [ ] Performance pass with 2,000+ works and large session history.
-- [ ] Room migration tests. (Only schema v1 exists, so there is no migration path to test yet.)
+- [x] Room migration tests. (v1 → v2 `catalogue_cache` migration is covered by
+  `CatalogueCacheMigrationTest`; v1 remains the base schema.)
 - [ ] Final lint/unit/instrumented checks where device is available. (lint/unit pass; instrumented
   checks were not run.)
 - [x] Release notes and APK output instructions.

@@ -24,6 +24,31 @@ The first release focuses on a beautiful, calm library experience and reliable r
 - One collection can contain multiple works; a work can belong to multiple collections and series.
 - Re-reading is represented as a new reading record, not by overwriting previous completion history.
 
+## Catalogue search
+
+- **Open Library** is the primary keyless source (search + covers).
+- **Wikidata** (found through the official Wikipedia Search API) supplements Russian and English
+  metadata: authors, publication year, ISBN/pages when present. No HTML is parsed.
+- **Google Books** is kept as a best-effort keyless provider. On some networks it returns HTTP 429
+  (anonymous quota 0); the UI reports it as a provider limit and other sources keep working.
+- Search results are cached locally for seven days and remain visible offline. Provider errors are
+  never cached as successful empty results.
+- Manual book creation and editing are always available and never depend on the network.
+
+Coverage is measured, not assumed. See [`docs/CATALOGUE_RESEARCH.md`](docs/CATALOGUE_RESEARCH.md)
+for the source comparison and known gaps (for example, some modern Russian books are absent from
+all keyless sources). No API keys, accounts, paid services, or commercial-site scraping are used.
+
+## Build and verify
+
+```powershell
+.\gradlew.bat testDebugUnitTest
+.\gradlew.bat lintDebug
+.\gradlew.bat assembleDebug
+```
+
+APK: `app/build/outputs/apk/debug/app-debug.apk`.
+
 ## Starter assets
 
 - `assets/icon-preview.png` — square launcher preview.

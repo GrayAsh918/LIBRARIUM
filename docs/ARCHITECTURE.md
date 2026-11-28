@@ -74,8 +74,11 @@ Keep calculation functions pure where possible.
 - Room DAOs and entities.
 - Repository implementations mapping database entities to domain models.
 - `CoverStorage` for copying, resizing, hashing, and deleting app-owned cover files safely.
-- `BookCatalogueProvider` interface with separate Google Books and Open Library adapters.
-- Search aggregator runs providers independently, handles partial failures, normalizes fields, and de-duplicates cautiously.
+- `BookSearchProvider` interface with independent Open Library, Wikidata and best-effort Google
+  Books adapters.
+- `SearchCoordinator` + `SearchSnapshotBuilder` run providers concurrently, expose per-provider
+  statuses, emit partial results, normalize fields, de-duplicate cautiously and fall back to the
+  seven-day `catalogue_cache`.
 - Backup import/export services.
 
 ## 4. Suggested package structure
@@ -158,29 +161,61 @@ Manual dependency injection through `AppContainer` is sufficient in v1. Introduc
 
 ## 8. Catalogue integration
 
-Define a provider contract similar to:
+Current contracts (see `data/remote`):
 
 ```kotlin
-interface BookCatalogueProvider {
-    val providerId: String
-    suspend fun search(query: CatalogueQuery): Result<List<CatalogueBook>>
-    suspend fun getByIsbn(isbn: String): Result<CatalogueBook?>
+interface BookSearchProvider {
+    val provider: ExternalProvider
+    val timeoutMillis: Long
+    suspend fun search(query: String, page: Int): ProviderSearchOutcome
 }
+
+data class ProviderSearchOutcome(
+    val provider: ExternalProvider,
+    val status: SearchProviderStatus, // LOADING, SUCCESS, EMPTY, UNAVAILABLE, RATE_LIMITED, TIMEOUT
+    val books: List<CatalogueBook> = emptyList(),
+    val hasMore: Boolean = false,
+    val httpCode: Int? = null,
+    val technicalMessage: String? = null,
+)
 ```
 
-The actual implementation may adjust the API to avoid over-generalization. The important rule is provider independence.
+Providers:
 
-Search aggregator behavior:
-1. Normalize query whitespace and ISBN.
-2. Call enabled providers independently (concurrently where appropriate).
-3. Apply timeout and cancellation.
-4. Return partial results even when one provider fails.
-5. Normalize author/title/year/language/ISBN/cover metadata.
-6. De-duplicate only when identifiers strongly match (ISBN, provider ID, or conservative title+author match). Keep distinct editions when edition data differs.
-7. Cache transient search results briefly if useful; do not treat remote cache as the user's library.
-8. On selection, create or match a canonical Work cautiously, create an Edition when appropriate, download selected cover, and persist local references.
+- `OpenLibraryProvider` — Search API + Covers API, no key; primary broad source.
+- `WikidataProvider` — official Wikipedia Search API finds a Wikidata item; metadata is read from
+  Wikidata claims (CC0). This is a supplemental Russian/English source; no HTML is parsed, no
+  SPARQL regex is used.
+- `GoogleBooksProvider` — public endpoint without a key, best effort only. On some networks it
+  returns HTTP 429 with anonymous quota 0; this must never fail the other providers.
 
-Do not assume Google Books or Open Library has every Russian translation/edition. Manual creation/editing is a first-class path.
+Search aggregator behaviour (`SearchCoordinator`):
+
+1. Normalize query whitespace/case for the cache key.
+2. Read fresh cached provider pages and emit them immediately when present.
+3. Run all providers concurrently with independent `withTimeout`; one retry only for transient
+   `UNAVAILABLE`/`TIMEOUT`, never for `RATE_LIMITED`.
+4. Emit partial snapshots as each provider answers; a failed provider never cancels the others.
+5. Cancel in-flight calls when the collector is cancelled; the ViewModel uses a new collection per
+   query and ignores snapshots whose query no longer matches.
+6. Normalize author/title/year/language/ISBN/cover metadata and keep provider source references.
+7. De-duplicate conservatively: equal ISBN, or (when no ISBN) equal normalized title + primary
+   author + publication year. Different ISBN/year remain separate editions. Blank values never
+   overwrite known values.
+8. Cache normalized successes and true empty responses for seven days in `catalogue_cache`; never
+   cache a provider failure as an empty result. Offline mode shows cached results with an explicit
+   note. Prune entries older than 30 days.
+9. On selection, match an existing edition by ISBN or cautiously by title+author+year; create a
+   canonical Work, an Edition when edition data exists, and ExternalReference rows for every
+   contributing provider in one transaction. Never overwrite richer local data with blanks.
+
+The search screen shows compact per-provider statuses, cached/offline notes, retry and "load more"
+controls. The all-sources-unavailable message is shown only when there are no results and no usable
+cache. Manual creation/editing is always available.
+
+Do not assume Google Books, Open Library or Wikidata has every Russian translation/edition. Manual
+creation/editing is a first-class path. The measured coverage and provider limitations are recorded
+in `docs/CATALOGUE_RESEARCH.md`.
 
 ## 9. Cover storage
 

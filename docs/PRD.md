@@ -61,7 +61,8 @@ A work can be created manually with only a title. Other metadata is optional:
 - Description.
 - Original/publication year when known.
 - Language.
-- Work type (novel, novella, short story, non-fiction, anthology, other).
+- Work type: novel, novella, short story, short-story collection, novelette, novelletta, poem,
+  play, essay, non-fiction, poetry, other. The selector is always available on create and edit.
 - Page count when known.
 - Genre/tags may be deferred; do not build a complex taxonomy in v1.
 - User-selected cover image.
@@ -71,14 +72,20 @@ All metadata remains editable after import. A failed remote search must never pr
 ### 4.3 External catalogue search
 
 Search providers are independent adapters behind a single search aggregator:
-- Google Books API.
-- Open Library Search API and Covers API where appropriate.
+- Open Library Search API and Covers API (primary keyless source).
+- Wikidata, discovered through the official Wikipedia Search API, as a supplemental Russian/English
+  metadata source (CC0 claims; no HTML parsing).
+- Google Books API, best effort without a key. It may return HTTP 429 on some networks; this must be
+  shown as a provider limit and must never block the other providers.
 
 Requirements:
 - Query by title and/or author; support ISBN when user enters one.
-- Provider failure must not block results from another provider.
+- Provider failure must not block results from another provider; show per-provider status.
 - Normalize provider results into one UI model.
-- De-duplicate cautiously; never merge records solely because their titles look similar.
+- De-duplicate cautiously; never merge records solely because their titles look similar. Different
+  ISBNs/publication years remain distinct editions; preserve all provider identifiers.
+- Cache normalized results for about seven days and show them offline; never cache a provider error
+  as a successful empty result.
 - Show source/provider information where useful.
 - User chooses a result before it is added to the library.
 - Imported fields remain editable.
