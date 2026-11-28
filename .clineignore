@@ -1,0 +1,11 @@
+.git/
+.gradle/
+**/.gradle/
+**/build/
+**/.idea/
+**/.kotlin/
+**/captures/
+**/local.properties
+**/*.iml
+*.apk
+*.aab
