@@ -24,7 +24,6 @@ import com.librarium.app.design.component.CoverPlaceholder
 import com.librarium.app.design.component.MetaText
 import com.librarium.app.design.theme.LocalLibrariumColors
 import com.librarium.app.domain.model.CatalogueBook
-import com.librarium.app.domain.model.ExternalProvider
 
 @Composable
 internal fun CatalogueRow(book: CatalogueBook, importing: Boolean, onImport: () -> Unit) {
@@ -68,13 +67,7 @@ internal fun CatalogueRow(book: CatalogueBook, importing: Boolean, onImport: () 
             MetaText(
                 stringResource(
                     R.string.catalog_source,
-                    stringResource(
-                        if (book.provider == ExternalProvider.GOOGLE_BOOKS) {
-                            R.string.source_google_books
-                        } else {
-                            R.string.source_open_library
-                        },
-                    ),
+                    providerLabel(book.provider),
                 ),
             )
             Spacer(Modifier.height(6.dp))

@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.librarium.app.data.local.Converters
 import com.librarium.app.data.local.dao.AuthorDao
+import com.librarium.app.data.local.dao.CatalogueCacheDao
 import com.librarium.app.data.local.dao.CollectionDao
 import com.librarium.app.data.local.dao.CollectionItemDao
 import com.librarium.app.data.local.dao.CoverDao
@@ -17,6 +18,7 @@ import com.librarium.app.data.local.dao.SeriesWorkDao
 import com.librarium.app.data.local.dao.WorkAuthorDao
 import com.librarium.app.data.local.dao.WorkDao
 import com.librarium.app.data.local.entity.AuthorEntity
+import com.librarium.app.data.local.entity.CatalogueCacheEntity
 import com.librarium.app.data.local.entity.CollectionEntity
 import com.librarium.app.data.local.entity.CollectionItemEntity
 import com.librarium.app.data.local.entity.CoverEntity
@@ -43,8 +45,9 @@ import com.librarium.app.data.local.entity.WorkEntity
         ReadingRecordEntity::class,
         ReadingSessionEntity::class,
         ExternalReferenceEntity::class,
+        CatalogueCacheEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -61,6 +64,7 @@ abstract class LibrariumDatabase : RoomDatabase() {
     abstract fun collectionItemDao(): CollectionItemDao
     abstract fun readingRecordDao(): ReadingRecordDao
     abstract fun readingSessionDao(): ReadingSessionDao
+    abstract fun catalogueCacheDao(): CatalogueCacheDao
 
     companion object {
         const val DATABASE_NAME = "librarium.db"
@@ -69,6 +73,8 @@ abstract class LibrariumDatabase : RoomDatabase() {
          * Schema changes after v1 must ship an explicit [androidx.room.migration.Migration].
          * Destructive migrations are never allowed for user data.
          */
-        val ALL_MIGRATIONS: Array<androidx.room.migration.Migration> = emptyArray()
+        val ALL_MIGRATIONS: Array<androidx.room.migration.Migration> = arrayOf(
+            DatabaseMigrations.MIGRATION_1_2,
+        )
     }
 }

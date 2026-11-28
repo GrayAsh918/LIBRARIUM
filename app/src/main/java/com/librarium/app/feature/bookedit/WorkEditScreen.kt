@@ -3,7 +3,6 @@ package com.librarium.app.feature.bookedit
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,11 +19,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.librarium.app.R
 import com.librarium.app.core.ui.domainErrorText
-import com.librarium.app.core.ui.workTypeText
 import com.librarium.app.design.component.CoverImage
 import com.librarium.app.design.theme.LocalLibrariumColors
 import com.librarium.app.domain.model.DomainError
-import com.librarium.app.domain.model.WorkType
 import java.io.File
 
 @Composable
@@ -37,7 +34,6 @@ fun WorkEditScreen(
     val colors = LocalLibrariumColors.current
     val context = LocalContext.current
     var error by remember { mutableStateOf<DomainError?>(null) }
-    var typeMenu by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) viewModel.importCover(uri)
@@ -166,28 +162,11 @@ fun WorkEditScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Box {
-                OutlinedTextField(
-                    value = workTypeText(state.workType),
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.field_type)) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { typeMenu = true },
-                )
-                DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
-                    WorkType.entries.forEach { type ->
-                        DropdownMenuItem(
-                            text = { Text(workTypeText(type)) },
-                            onClick = {
-                                viewModel.setWorkType(type)
-                                typeMenu = false
-                            },
-                        )
-                    }
-                }
-            }
+            WorkTypeSelector(
+                selected = state.workType,
+                onSelected = viewModel::setWorkType,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Spacer(Modifier.height(16.dp))
         }
     }

@@ -82,8 +82,13 @@ fun workTypeText(type: WorkType): String = stringResource(
         WorkType.NOVEL -> R.string.work_type_novel
         WorkType.NOVELLA -> R.string.work_type_novella
         WorkType.SHORT_STORY -> R.string.work_type_short_story
-        WorkType.NON_FICTION -> R.string.work_type_non_fiction
+        WorkType.STORY_COLLECTION -> R.string.work_type_story_collection
+        WorkType.NOVELETTE -> R.string.work_type_novelette
+        WorkType.NOVELETTA -> R.string.work_type_novelletta
+        WorkType.POEM -> R.string.work_type_poem
         WorkType.PLAY -> R.string.work_type_play
+        WorkType.ESSAY -> R.string.work_type_essay
+        WorkType.NON_FICTION -> R.string.work_type_non_fiction
         WorkType.POETRY -> R.string.work_type_poetry
         WorkType.OTHER -> R.string.work_type_other
     },

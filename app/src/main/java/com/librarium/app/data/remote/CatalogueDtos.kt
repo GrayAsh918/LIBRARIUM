@@ -11,6 +11,7 @@ interface BookCatalogueProvider {
 
 @Serializable
 data class GoogleBooksResponse(
+    val totalItems: Int = 0,
     val items: List<GoogleVolume> = emptyList(),
 )
 
@@ -48,6 +49,8 @@ data class GoogleImageLinks(
 
 @Serializable
 data class OpenLibraryResponse(
+    @SerialName("numFound") val numFound: Int = 0,
+    val start: Int = 0,
     val docs: List<OpenLibraryDoc> = emptyList(),
 )
 
@@ -63,4 +66,57 @@ data class OpenLibraryDoc(
     val language: List<String> = emptyList(),
     @SerialName("number_of_pages_median") val numberOfPagesMedian: Int? = null,
     val publisher: List<String> = emptyList(),
+)
+
+@Serializable
+data class WikipediaSearchResponse(
+    val query: WikipediaQuery? = null,
+)
+
+@Serializable
+data class WikipediaQuery(
+    val pages: List<WikipediaPage> = emptyList(),
+)
+
+@Serializable
+data class WikipediaPage(
+    val title: String = "",
+    val pageprops: WikipediaPageProps? = null,
+)
+
+@Serializable
+data class WikipediaPageProps(
+    @SerialName("wikibase_item") val wikibaseItem: String? = null,
+)
+
+@Serializable
+data class WikidataEntitiesResponse(
+    val entities: Map<String, WikidataEntity> = emptyMap(),
+)
+
+@Serializable
+data class WikidataEntity(
+    val labels: Map<String, WikidataTerm> = emptyMap(),
+    val descriptions: Map<String, WikidataTerm> = emptyMap(),
+    val claims: Map<String, List<WikidataClaim>> = emptyMap(),
+)
+
+@Serializable
+data class WikidataTerm(
+    val value: String = "",
+)
+
+@Serializable
+data class WikidataClaim(
+    val mainsnak: WikidataSnak? = null,
+)
+
+@Serializable
+data class WikidataSnak(
+    val datavalue: WikidataDataValue? = null,
+)
+
+@Serializable
+data class WikidataDataValue(
+    val value: kotlinx.serialization.json.JsonElement? = null,
 )

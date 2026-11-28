@@ -61,8 +61,13 @@
     <string name="work_type_novel">Роман</string>
     <string name="work_type_novella">Повесть</string>
     <string name="work_type_short_story">Рассказ</string>
-    <string name="work_type_non_fiction">Нон-фикшн</string>
+    <string name="work_type_story_collection">Сборник рассказов</string>
+    <string name="work_type_novelette">Новелла</string>
+    <string name="work_type_novelletta">Новеллетта</string>
+    <string name="work_type_poem">Поэма</string>
     <string name="work_type_play">Пьеса</string>
+    <string name="work_type_essay">Эссе</string>
+    <string name="work_type_non_fiction">Нон-фикшн</string>
     <string name="work_type_poetry">Поэзия</string>
     <string name="work_type_other">Другое</string>
     <string name="work_not_found">Произведение не найдено</string>
@@ -201,17 +206,16 @@
     <string name="catalog_hint">Название, автор или ISBN</string>
     <string name="catalog_search">Найти</string>
     <string name="catalog_idle_title">Найдите книгу</string>
-    <string name="catalog_idle_message">Поиск идёт в Google Books и Open Library. Ручное добавление доступно всегда.</string>
+    <string name="catalog_idle_message">Поиск идёт в Open Library, Wikidata и Google Books. Ручное добавление доступно всегда.</string>
     <string name="catalog_no_results">Ничего не найдено</string>
     <string name="catalog_no_results_message">Попробуйте другой запрос или добавьте книгу вручную.</string>
     <string name="catalog_partial_failure">Часть источников недоступна, показаны остальные результаты.</string>
     <string name="catalog_all_failed">Источники недоступны. Добавьте книгу вручную — библиотека работает офлайн.</string>
     <string name="catalog_source">Источник: %1$s</string>
-    <string name="source_google_books">Google Books</string>
-    <string name="source_open_library">Open Library</string>
+    <string name="catalog_source_generic">Каталог</string>
     <string name="catalog_import">Добавить в библиотеку</string>
     <string name="catalog_imported">Уже добавлено</string>
-    <string name="catalog_attribution">Метаданные предоставлены Google Books и Open Library.</string>
+    <string name="catalog_attribution">Метаданные: Open Library, Google Books, Wikidata (CC0).</string>
     <string name="catalog_error">Не удалось выполнить поиск</string>
     <string name="catalog_isbn">ISBN: %1$s</string>
     <string name="catalog_year">Год: %1$s</string>
@@ -287,5 +291,24 @@
     <string name="error_unknown">Неизвестная ошибка.</string>
     <string name="error_no_open_timer">Нет активного таймера.</string>
 
+
+
+    <!-- Catalogue providers and search states -->
+    <string name="provider_open_library">Open Library</string>
+    <string name="provider_google_books">Google Books</string>
+    <string name="provider_wikidata">Wikidata</string>
+    <string name="search_provider_found">%1$s: найдено %2$d</string>
+    <string name="search_provider_empty">%1$s: ничего не найдено</string>
+    <string name="search_provider_rate_limited">%1$s: лимит запросов</string>
+    <string name="search_provider_unavailable">%1$s: временно недоступен</string>
+    <string name="search_provider_timeout">%1$s: не ответил вовремя</string>
+    <string name="search_provider_loading">%1$s: поиск…</string>
+    <string name="search_cached_note">Показаны сохранённые результаты.</string>
+    <string name="search_offline_note">Нет подключения к интернету. Показаны сохранённые результаты.</string>
+    <string name="search_partial_note">Часть источников недоступна — показаны остальные результаты.</string>
+    <string name="search_load_more">Показать ещё</string>
+    <string name="search_retry">Повторить поиск</string>
+    <string name="search_clear">Очистить запрос</string>
+    <string name="search_manual_note">Ручное добавление доступно всегда.</string>
 
 </resources>

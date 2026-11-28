@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.librarium.app.core.common.parseMinutesToSeconds
 import com.librarium.app.core.images.CoverStorage
 import com.librarium.app.domain.model.CoverDraft
 import com.librarium.app.domain.model.DomainError
@@ -141,6 +140,3 @@ sealed interface WorkEditEvent {
     data object Saved : WorkEditEvent
     data class ShowError(val error: DomainError) : WorkEditEvent
 }
-
-@Suppress("unused")
-private fun keepImports(text: String): Long? = parseMinutesToSeconds(text)

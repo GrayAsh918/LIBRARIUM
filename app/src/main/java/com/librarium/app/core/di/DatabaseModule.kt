@@ -50,6 +50,8 @@ object DatabaseModule {
     @Provides fun collectionItemDao(db: LibrariumDatabase): CollectionItemDao = db.collectionItemDao()
     @Provides fun readingRecordDao(db: LibrariumDatabase): ReadingRecordDao = db.readingRecordDao()
     @Provides fun readingSessionDao(db: LibrariumDatabase): ReadingSessionDao = db.readingSessionDao()
+    @Provides fun catalogueCacheDao(db: LibrariumDatabase): com.librarium.app.data.local.dao.CatalogueCacheDao =
+        db.catalogueCacheDao()
 }
 
 @Module

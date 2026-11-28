@@ -1,10 +1,18 @@
 package com.librarium.app.core.di
 
+import android.content.Context
+import com.librarium.app.core.diagnostics.AndroidCatalogueDiagnostics
+import com.librarium.app.core.diagnostics.CatalogueDiagnostics
+import com.librarium.app.core.network.AndroidNetworkStatus
+import com.librarium.app.core.network.NetworkStatus
+import com.librarium.app.data.remote.BookSearchProvider
 import com.librarium.app.data.remote.GoogleBooksProvider
 import com.librarium.app.data.remote.OpenLibraryProvider
+import com.librarium.app.data.remote.WikidataProvider
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -14,6 +22,8 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
+
+    private const val USER_AGENT = "LIBRARIUM/0.2 (Android book catalogue search)"
 
     @Provides
     @Singleton
@@ -26,10 +36,17 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .callTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .callTimeout(25, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
+        .addInterceptor { chain ->
+            chain.proceed(
+                chain.request().newBuilder()
+                    .header("User-Agent", USER_AGENT)
+                    .build(),
+            )
+        }
         .build()
 
     @Provides
@@ -41,4 +58,27 @@ object NetworkModule {
     @Singleton
     fun provideOpenLibraryProvider(client: OkHttpClient, json: Json): OpenLibraryProvider =
         OpenLibraryProvider(client, json)
+
+    @Provides
+    @Singleton
+    fun provideWikidataProvider(client: OkHttpClient, json: Json): WikidataProvider =
+        WikidataProvider(client, json)
+
+    /** Open Library and Wikidata are dependable keyless sources; Google Books is best effort. */
+    @Provides
+    @Singleton
+    fun provideSearchProviders(
+        openLibrary: OpenLibraryProvider,
+        wikidata: WikidataProvider,
+        googleBooks: GoogleBooksProvider,
+    ): @JvmSuppressWildcards List<BookSearchProvider> = listOf(openLibrary, wikidata, googleBooks)
+
+    @Provides
+    @Singleton
+    fun provideNetworkStatus(@ApplicationContext context: Context): NetworkStatus =
+        AndroidNetworkStatus(context)
+
+    @Provides
+    @Singleton
+    fun provideCatalogueDiagnostics(): CatalogueDiagnostics = AndroidCatalogueDiagnostics()
 }
