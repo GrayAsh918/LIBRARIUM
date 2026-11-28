@@ -72,7 +72,9 @@ All metadata remains editable after import. A failed remote search must never pr
 ### 4.3 External catalogue search
 
 Search providers are independent adapters behind a single search aggregator:
-- Open Library Search API and Covers API (primary keyless source).
+- FantLab API (primary keyless source for Russian-language works and editions, including
+  `/search-works` and `/work/{id}/extended`; cycles are expanded into separate Works).
+- Open Library Search API and Covers API (broad international source).
 - Wikidata, discovered through the official Wikipedia Search API, as a supplemental Russian/English
   metadata source (CC0 claims; no HTML parsing).
 - Google Books API, best effort without a key. It may return HTTP 429 on some networks; this must be

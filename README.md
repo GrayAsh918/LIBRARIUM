@@ -26,7 +26,10 @@ The first release focuses on a beautiful, calm library experience and reliable r
 
 ## Catalogue search
 
-- **Open Library** is the primary keyless source (search + covers).
+- **FantLab** is the primary keyless source for Russian-language works and editions. It uses the
+  official API (`/search-works`, `/work/{id}/extended`), expands cycles into separate works, and
+  imports Russian editions with ISBNs when available.
+- **Open Library** is the broad international source (search + covers).
 - **Wikidata** (found through the official Wikipedia Search API) supplements Russian and English
   metadata: authors, publication year, ISBN/pages when present. No HTML is parsed.
 - **Google Books** is kept as a best-effort keyless provider. On some networks it returns HTTP 429
@@ -36,8 +39,7 @@ The first release focuses on a beautiful, calm library experience and reliable r
 - Manual book creation and editing are always available and never depend on the network.
 
 Coverage is measured, not assumed. See [`docs/CATALOGUE_RESEARCH.md`](docs/CATALOGUE_RESEARCH.md)
-for the source comparison and known gaps (for example, some modern Russian books are absent from
-all keyless sources). No API keys, accounts, paid services, or commercial-site scraping are used.
+and [`docs/FANTLAB_RESEARCH.md`](docs/FANTLAB_RESEARCH.md) for the source comparison and known gaps.
 
 ## Build and verify
 

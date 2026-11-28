@@ -167,7 +167,7 @@ If polymorphic foreign-key ownership makes integrity awkward, implement `WorkCov
 
 - `id: String` UUID.
 - `workId: String` FK to Work; nullable `editionId` FK if the ID identifies an edition.
-- `provider: String` — GOOGLE_BOOKS, OPEN_LIBRARY, WIKIDATA, OTHER.
+- `provider: String` — GOOGLE_BOOKS, OPEN_LIBRARY, WIKIDATA, FANTLAB, OTHER.
 - `externalId: String`.
 - `externalUrl: String?`.
 - `lastFetchedAt: Long?`.
@@ -180,7 +180,8 @@ Transient normalized search results; never part of the user's library and never 
 - `provider: ExternalProvider` — provider key.
 - `queryKey: String` — normalized query.
 - `page: Int` — provider page (zero-based in the app).
-- `payload: String` — JSON `{books, hasMore}` of normalized `CatalogueBook` rows.
+- `payload: String` — JSON `{books, hasMore}` of normalized `CatalogueBook` rows, including
+  optional editions, original/alternative titles, work type and FantLab series metadata.
 - `fetchedAt: Long` — UTC epoch ms.
 - Composite primary key `(provider, queryKey, page)`, index on `fetchedAt`.
 - Freshness window: 7 days. Rows older than 30 days are pruned.

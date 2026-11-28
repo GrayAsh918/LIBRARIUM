@@ -182,10 +182,12 @@ data class ProviderSearchOutcome(
 
 Providers:
 
-- `OpenLibraryProvider` — Search API + Covers API, no key; primary broad source.
+- `FantLabProvider` — official FantLab API v0.9, public search/read endpoints, no key. Primary for
+  Russian metadata; `/search-works` then a bounded number of `/work/{id}/extended` calls for
+  editions and cycles. Cycles are expanded into child Works; no cycle is stored as a Work.
+- `OpenLibraryProvider` — Search API + Covers API, no key; broad international source.
 - `WikidataProvider` — official Wikipedia Search API finds a Wikidata item; metadata is read from
-  Wikidata claims (CC0). This is a supplemental Russian/English source; no HTML is parsed, no
-  SPARQL regex is used.
+  Wikidata claims (CC0). Supplemental English/Russian source; no HTML parsing, no SPARQL regex.
 - `GoogleBooksProvider` — public endpoint without a key, best effort only. On some networks it
   returns HTTP 429 with anonymous quota 0; this must never fail the other providers.
 
@@ -205,17 +207,18 @@ Search aggregator behaviour (`SearchCoordinator`):
 8. Cache normalized successes and true empty responses for seven days in `catalogue_cache`; never
    cache a provider failure as an empty result. Offline mode shows cached results with an explicit
    note. Prune entries older than 30 days.
-9. On selection, match an existing edition by ISBN or cautiously by title+author+year; create a
-   canonical Work, an Edition when edition data exists, and ExternalReference rows for every
-   contributing provider in one transaction. Never overwrite richer local data with blanks.
+9. On selection, match an existing edition by ISBN or cautiously by title/original title/author/year;
+   create a canonical Work, all available Editions, ExternalReference rows for every contributing
+   provider, and a Series + SeriesWork when the result carries FantLab series metadata. Never
+   overwrite richer local data with blanks and never create an Edition without source data.
 
 The search screen shows compact per-provider statuses, cached/offline notes, retry and "load more"
 controls. The all-sources-unavailable message is shown only when there are no results and no usable
 cache. Manual creation/editing is always available.
 
-Do not assume Google Books, Open Library or Wikidata has every Russian translation/edition. Manual
-creation/editing is a first-class path. The measured coverage and provider limitations are recorded
-in `docs/CATALOGUE_RESEARCH.md`.
+Do not assume FantLab, Google Books, Open Library or Wikidata has every Russian translation/edition.
+Manual creation/editing is a first-class path. The measured coverage and provider limitations are
+recorded in `docs/CATALOGUE_RESEARCH.md` and `docs/FANTLAB_RESEARCH.md`.
 
 ## 9. Cover storage
 

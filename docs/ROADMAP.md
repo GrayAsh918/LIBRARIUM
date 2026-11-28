@@ -67,9 +67,11 @@ Exit gate: all collection/series acceptance scenarios pass.
 ## Phase 5 — External catalogue integration
 
 - [x] Provider interface and normalized catalogue model.
+- [x] FantLab API adapter (primary Russian source; official keyless read endpoints).
 - [x] Google Books adapter (best effort; keyless endpoint can return HTTP 429).
 - [x] Open Library adapter.
 - [x] Wikidata/Wikipedia supplemental adapter for Russian metadata.
+- [x] Cycle expansion into Works + Series/SeriesWork; multiple FantLab editions imported.
 - [x] Search aggregation with per-provider statuses, timeouts, cancellation and partial results.
 - [x] Conservative deduplication and edition matching.
 - [x] Seven-day search cache and offline cached results (Room v2).
