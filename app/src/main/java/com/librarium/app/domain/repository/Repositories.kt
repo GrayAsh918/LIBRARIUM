@@ -40,6 +40,8 @@ interface SeriesRepository {
     suspend fun addWork(seriesId: String, workId: String, position: Double?, positionLabel: String?)
     suspend fun removeWork(seriesId: String, workId: String)
     suspend fun reorder(seriesId: String, orderedWorkIds: List<String>)
+    suspend fun refreshCatalogue(seriesId: String)
+    suspend fun importCatalogueItem(seriesId: String, itemId: String): String
 }
 
 interface CollectionRepository {

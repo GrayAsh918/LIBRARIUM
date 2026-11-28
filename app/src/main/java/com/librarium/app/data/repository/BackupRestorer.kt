@@ -8,6 +8,7 @@ import com.librarium.app.data.local.dao.CoverDao
 import com.librarium.app.data.local.dao.EditionDao
 import com.librarium.app.data.local.dao.ReadingRecordDao
 import com.librarium.app.data.local.dao.ReadingSessionDao
+import com.librarium.app.data.local.dao.SeriesCatalogueItemDao
 import com.librarium.app.data.local.dao.SeriesDao
 import com.librarium.app.data.local.dao.WorkDao
 import com.librarium.app.data.local.entity.CoverEntity
@@ -27,6 +28,7 @@ class BackupRestorer @Inject constructor(
     private val authorDao: AuthorDao,
     private val editionDao: EditionDao,
     private val seriesDao: SeriesDao,
+    private val seriesCatalogueItemDao: SeriesCatalogueItemDao,
     private val collectionDao: CollectionDao,
     private val coverDao: CoverDao,
     private val recordDao: ReadingRecordDao,
@@ -43,6 +45,7 @@ class BackupRestorer @Inject constructor(
         val existingAuthorIds = existingAuthors.map { it.id }.toSet()
         val existingEditionIds = editionDao.getAll().map { it.id }.toSet()
         val existingSeriesIds = seriesDao.getAll().map { it.id }.toSet()
+        val existingCatalogueItemIds = seriesCatalogueItemDao.getAll().map { it.id }.toSet()
         val existingCollectionIds = collectionDao.getAll().map { it.id }.toSet()
         val existingRecordIds = recordDao.getAll().map { it.id }.toSet()
         val existingSessionIds = sessionDao.getAll().map { it.id }.toSet()
@@ -82,6 +85,24 @@ class BackupRestorer @Inject constructor(
         fun remapId(oldId: String, exists: Boolean): String =
             if (mode == ImportMode.MERGE && exists) UUID.randomUUID().toString() else oldId
 
+        val seriesMap = data.series.associate { series ->
+            val existingExternal = if (mode == ImportMode.MERGE) {
+                series.provider?.let { provider ->
+                    series.externalId?.let { externalId -> seriesDao.findByExternal(provider, externalId) }
+                }
+            } else {
+                null
+            }
+            series.id to (existingExternal?.id ?: remapId(series.id, series.id in existingSeriesIds))
+        }
+        val catalogueItemMap = data.seriesCatalogueItems.associate { item ->
+            val mappedSeriesId = seriesMap[item.seriesId]
+            val existing = mappedSeriesId?.let {
+                seriesCatalogueItemDao.find(it, item.provider, item.externalId)
+            }
+            item.id to (existing?.id ?: remapId(item.id, item.id in existingCatalogueItemIds))
+        }
+
         val maps = RestoreMaps(
             covers = coverMap,
             works = data.works.associate { it.id to remapId(it.id, it.id in existingWorkIds) },
@@ -90,7 +111,8 @@ class BackupRestorer @Inject constructor(
                 author.id to (byName ?: remapId(author.id, author.id in existingAuthorIds))
             },
             editions = data.editions.associate { it.id to remapId(it.id, it.id in existingEditionIds) },
-            series = data.series.associate { it.id to remapId(it.id, it.id in existingSeriesIds) },
+            series = seriesMap,
+            catalogueItems = catalogueItemMap,
             collections = data.collections.associate { it.id to remapId(it.id, it.id in existingCollectionIds) },
             records = data.readingRecords.associate { it.id to remapId(it.id, it.id in existingRecordIds) },
             sessions = data.readingSessions

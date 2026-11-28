@@ -15,6 +15,7 @@ import com.librarium.app.data.local.dao.EditionDao
 import com.librarium.app.data.local.dao.ExternalReferenceDao
 import com.librarium.app.data.local.dao.ReadingRecordDao
 import com.librarium.app.data.local.dao.ReadingSessionDao
+import com.librarium.app.data.local.dao.SeriesCatalogueItemDao
 import com.librarium.app.data.local.dao.SeriesDao
 import com.librarium.app.data.local.dao.SeriesWorkDao
 import com.librarium.app.data.local.dao.WorkAuthorDao
@@ -42,6 +43,7 @@ class BackupRepositoryImpl @Inject constructor(
     private val externalReferenceDao: ExternalReferenceDao,
     private val seriesDao: SeriesDao,
     private val seriesWorkDao: SeriesWorkDao,
+    private val seriesCatalogueItemDao: SeriesCatalogueItemDao,
     private val collectionDao: CollectionDao,
     private val collectionItemDao: CollectionItemDao,
     private val recordDao: ReadingRecordDao,
@@ -61,6 +63,7 @@ class BackupRepositoryImpl @Inject constructor(
                 editions = editionDao.getAll(),
                 series = seriesDao.getAll(),
                 seriesWorks = seriesWorkDao.getAll(),
+                seriesCatalogueItems = seriesCatalogueItemDao.getAll(),
                 collections = collectionDao.getAll(),
                 collectionItems = collectionItemDao.getAll(),
                 readingRecords = recordDao.getAll(),
@@ -90,6 +93,7 @@ class BackupRepositoryImpl @Inject constructor(
             readingRecords = data.readingRecords.size,
             readingSessions = data.readingSessions.size,
             covers = data.covers.size,
+            seriesCatalogueItems = data.seriesCatalogueItems.size,
         )
     }
 
@@ -115,6 +119,7 @@ class BackupRepositoryImpl @Inject constructor(
         readingRecords = data.readingRecords.size,
         readingSessions = data.readingSessions.size,
         covers = data.covers.size,
+        seriesCatalogueItems = data.seriesCatalogueItems.size,
     )
 
     private companion object {

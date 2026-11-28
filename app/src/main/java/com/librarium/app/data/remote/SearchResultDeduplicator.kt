@@ -75,6 +75,8 @@ object SearchResultDeduplicator {
             seriesTitle = first.seriesTitle ?: second.seriesTitle,
             seriesExternalId = first.seriesExternalId ?: second.seriesExternalId,
             seriesPosition = first.seriesPosition ?: second.seriesPosition,
+            seriesLinks = (first.seriesLinks + second.seriesLinks)
+                .distinctBy { it.provider to it.externalId },
         )
     }
 

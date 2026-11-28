@@ -302,3 +302,34 @@ Create `docs/decisions/` only when a decision needs a durable rationale. Initial
 - ReadingRecord models each reading attempt.
 - Timer session persisted as an OPEN database row.
 - External metadata providers are adapters; manual entry is always supported.
+
+## 14. Cycle catalogue and import identity (v3)
+
+### Import identity
+
+`CatalogueRepositoryImpl.findExisting` now resolves identity in this order:
+
+1. `ExternalReference (provider, work externalId)` — strongest identity.
+2. Normalized title/original/alternative title plus author and compatible year.
+3. ISBN only as a hint, and only when the existing edition's Work has the same normalized title
+   **and** author. ISBN alone never merges two works.
+
+`persistEditionsAndReferences` independently rejects an edition/reference that already belongs to a
+different Work. It logs the conflict through `CatalogueDiagnostics` and does not overwrite the
+reference. Imported work IDs, edition IDs and ISBNs are separate concepts.
+
+### Cycle storage and synchronization
+
+- `Series` stores `provider`, `externalId`, `syncStatus`, `lastSyncedAt`, `lastSyncAttemptAt`.
+- `SeriesCatalogueItem` stores the complete source composition separately from the user's library.
+- `SeriesWork` remains the local library membership; it is never fabricated for unimported items.
+- `SeriesCatalogueSynchronizer` runs in the background after import. It fetches the cycle card,
+  builds an ordered list of literary children, gets mini-cards in bounded batches from
+  `/search-ids`, upserts items, links existing Works by `work:<id>`, downloads local covers with
+  bounded parallelism and records COMPLETE/PARTIAL/FAILED.
+- A failure of cycle or child loading never rolls back the main Work import.
+- Repeated refresh updates by stable external ID, preserves Work links and user order, and does not
+  delete items missing from a partial response.
+
+See `docs/SERIES_CATALOGUE.md` for the full model and API facts.
+

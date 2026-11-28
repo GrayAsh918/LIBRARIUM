@@ -9,6 +9,7 @@ import com.librarium.app.data.remote.BookSearchProvider
 import com.librarium.app.data.remote.FantLabProvider
 import com.librarium.app.data.remote.GoogleBooksProvider
 import com.librarium.app.data.remote.OpenLibraryProvider
+import com.librarium.app.data.remote.SeriesCatalogueSource
 import com.librarium.app.data.remote.WikidataProvider
 import dagger.Module
 import dagger.Provides
@@ -80,6 +81,15 @@ object NetworkModule {
         googleBooks: GoogleBooksProvider,
     ): @JvmSuppressWildcards List<BookSearchProvider> =
         listOf(fantLab, openLibrary, wikidata, googleBooks)
+
+    @Provides
+    @Singleton
+    fun provideSeriesCatalogueSource(fantLab: FantLabProvider): SeriesCatalogueSource = fantLab
+
+    @Provides
+    @Singleton
+    fun provideSeriesSyncScheduler(synchronizer: com.librarium.app.data.repository.SeriesCatalogueSynchronizer):
+        com.librarium.app.data.repository.SeriesSyncScheduler = synchronizer
 
     @Provides
     @Singleton

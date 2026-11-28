@@ -85,13 +85,51 @@ data class GroupMember(
     val activeRecordStatus: ReadingStatus?,
 )
 
+data class SeriesCatalogueItem(
+    val id: String,
+    val seriesId: String,
+    val title: String,
+    val originalTitle: String?,
+    val altTitles: List<String>,
+    val authors: String,
+    val position: Double?,
+    val positionLabel: String?,
+    val year: Int?,
+    val description: String?,
+    val cover: Cover?,
+    val workId: String?,
+    val status: SeriesCatalogueStatus,
+    val readingStatus: ReadingStatus?,
+    val readingFormat: ReadingFormat? = null,
+    val completed: Boolean,
+    val activeRecordId: String?,
+    val activeSeconds: Long,
+) {
+    val inLibrary: Boolean get() = workId != null
+}
+
 data class SeriesDetails(
     val series: Series,
     val cover: Cover?,
     val members: List<GroupMember>,
+    val catalogueItems: List<SeriesCatalogueItem> = emptyList(),
 ) {
     val completedWorks: Int
-        get() = members.count { it.completed }
+        get() = if (catalogueItems.isNotEmpty()) {
+            catalogueItems.filter { it.completed }.mapNotNull { it.workId }.distinct().size
+        } else {
+            members.count { it.completed }
+        }
+
+    val totalWorks: Int
+        get() = if (catalogueItems.isNotEmpty()) catalogueItems.size else members.size
+
+    val inLibraryWorks: Int
+        get() = if (catalogueItems.isNotEmpty()) {
+            catalogueItems.mapNotNull { it.workId }.distinct().size
+        } else {
+            members.size
+        }
 
     val activeTimeSeconds: Long
         get() = members.sumOf { it.activeSeconds }

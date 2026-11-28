@@ -185,6 +185,25 @@
     <string name="group_add_work">Добавить произведение</string>
     <string name="group_members">Состав</string>
     <string name="group_no_members">Состав пока пуст.</string>
+    <string name="group_refresh_composition">Обновить состав</string>
+    <string name="group_sync_not_loaded">Состав цикла ещё не загружен.</string>
+    <string name="group_sync_loading">Загружаю состав цикла…</string>
+    <string name="group_sync_complete">Состав цикла загружен.</string>
+    <string name="group_sync_partial">Состав загружен частично. Можно повторить обновление.</string>
+    <string name="group_sync_failed">Не удалось загрузить состав. Книги в библиотеке сохранены.</string>
+    <string name="group_last_sync">Обновлено: %1$s</string>
+    <string name="group_catalogue_total">В цикле: %1$d</string>
+    <string name="group_library_total">В библиотеке: %1$d</string>
+    <string name="group_status_not_in_library">Не добавлена</string>
+    <string name="group_status_in_library">В библиотеке</string>
+    <string name="group_status_reading">Читаю</string>
+    <string name="group_status_listening">Слушаю</string>
+    <string name="group_status_paused">Отложена</string>
+    <string name="group_status_completed">Прочитана</string>
+    <string name="group_status_abandoned">Брошена</string>
+    <string name="group_catalogue_item_title">Каталожная карточка</string>
+    <string name="group_add_catalogue_item">Добавить в библиотеку</string>
+
     <string name="group_total_time">Активное время</string>
     <string name="collection_cover">Обложка сборника</string>
     <string name="series_cover">Обложка цикла</string>

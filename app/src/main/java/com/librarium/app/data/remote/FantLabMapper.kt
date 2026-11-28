@@ -114,7 +114,7 @@ internal object FantLabMapper {
         match: FantLabSearchMatch,
         entity: FantLabWork,
         editions: List<CatalogueEdition>,
-        parentCycle: FantLabParentCycle? = null,
+        parentCycles: List<FantLabParentCycle> = emptyList(),
         seriesPosition: Int? = null,
     ): CatalogueBook? {
         val workId = entity.workId.intValue() ?: match.workId.intValue() ?: return null
@@ -138,6 +138,14 @@ internal object FantLabMapper {
         val preferred = preferredEdition(editions)
         val workYear = entity.workYear.intValue()?.takeIf { it > 0 }
             ?: match.year.intValue()?.takeIf { it > 0 }
+        val links = parentCycles.mapNotNull { cycle ->
+            val id = cycle.workId ?: return@mapNotNull null
+            com.librarium.app.domain.model.CatalogueSeriesLink(
+                provider = ExternalProvider.FANTLAB,
+                externalId = "series:$id",
+                title = clean(cycle.workName),
+            )
+        }
         return CatalogueBook(
             provider = ExternalProvider.FANTLAB,
             externalId = "work:$workId",
@@ -163,9 +171,10 @@ internal object FantLabMapper {
             altTitles = alternative,
             workType = mapWorkType(entity),
             editions = editions,
-            seriesTitle = clean(parentCycle?.workName),
-            seriesExternalId = parentCycle?.workId?.let { "series:$it" },
+            seriesTitle = clean(parentCycles.firstOrNull()?.workName),
+            seriesExternalId = parentCycles.firstOrNull()?.workId?.let { "series:$it" },
             seriesPosition = seriesPosition,
+            seriesLinks = links,
         )
     }
 
@@ -211,11 +220,21 @@ internal object FantLabMapper {
             seriesTitle = clean(cycle.workName),
             seriesExternalId = "series:$cycleId",
             seriesPosition = position,
+            seriesLinks = listOf(
+                com.librarium.app.domain.model.CatalogueSeriesLink(
+                    provider = ExternalProvider.FANTLAB,
+                    externalId = "series:$cycleId",
+                    title = clean(cycle.workName),
+                    position = position,
+                ),
+            ),
         )
     }
 
-    fun parentCycle(entity: FantLabWork): FantLabParentCycle? {
-        val cycles = (entity.parents as? JsonObject)?.get("cycles") ?: return null
+    fun parentCycle(entity: FantLabWork): FantLabParentCycle? = parentCycles(entity).firstOrNull()
+
+    fun parentCycles(entity: FantLabWork): List<FantLabParentCycle> {
+        val cycles = (entity.parents as? JsonObject)?.get("cycles") ?: return emptyList()
         val objects = mutableListOf<JsonObject>()
         fun collect(element: kotlinx.serialization.json.JsonElement?) {
             when (element) {
@@ -231,14 +250,15 @@ internal object FantLabMapper {
             }
         }
         collect(cycles)
-        val first = objects.firstOrNull() ?: return null
-        val id = first["work_id"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: return null
-        return FantLabParentCycle(
-            workId = id,
-            workName = first["work_name"]?.jsonPrimitive?.contentOrNull,
-            workType = first["work_type"]?.jsonPrimitive?.contentOrNull,
-            workYear = first["work_year"]?.jsonPrimitive?.contentOrNull?.toIntOrNull(),
-        )
+        return objects.mapNotNull { first ->
+            val id = first["work_id"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: return@mapNotNull null
+            FantLabParentCycle(
+                workId = id,
+                workName = first["work_name"]?.jsonPrimitive?.contentOrNull,
+                workType = first["work_type"]?.jsonPrimitive?.contentOrNull,
+                workYear = first["work_year"]?.jsonPrimitive?.contentOrNull?.toIntOrNull(),
+            )
+        }.distinctBy { it.workId }
     }
 
     fun clean(value: String?): String? {
@@ -268,6 +288,8 @@ internal object FantLabMapper {
             else -> "https://fantlab.ru/$text"
         }
     }
+
+    fun imageUrl(value: String?): String? = normalizeUrl(value)
 
     private fun isbn(raw: String?): Pair<String?, String?> {
         val candidates = raw.orEmpty()

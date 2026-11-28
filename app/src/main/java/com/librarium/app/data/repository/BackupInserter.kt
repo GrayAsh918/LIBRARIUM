@@ -11,6 +11,7 @@ import com.librarium.app.data.local.dao.EditionDao
 import com.librarium.app.data.local.dao.ExternalReferenceDao
 import com.librarium.app.data.local.dao.ReadingRecordDao
 import com.librarium.app.data.local.dao.ReadingSessionDao
+import com.librarium.app.data.local.dao.SeriesCatalogueItemDao
 import com.librarium.app.data.local.dao.SeriesDao
 import com.librarium.app.data.local.dao.SeriesWorkDao
 import com.librarium.app.data.local.dao.WorkAuthorDao
@@ -36,6 +37,7 @@ class BackupInserter @Inject constructor(
     private val externalReferenceDao: ExternalReferenceDao,
     private val seriesDao: SeriesDao,
     private val seriesWorkDao: SeriesWorkDao,
+    private val seriesCatalogueItemDao: SeriesCatalogueItemDao,
     private val collectionDao: CollectionDao,
     private val collectionItemDao: CollectionItemDao,
     private val recordDao: ReadingRecordDao,
@@ -87,6 +89,19 @@ class BackupInserter @Inject constructor(
             seriesWorkDao.upsert(link.copy(seriesId = seriesId, workId = workId))
         }
 
+        data.seriesCatalogueItems.forEach { item ->
+            val seriesId = maps.series[item.seriesId] ?: return@forEach
+            val newId = maps.catalogueItems[item.id] ?: item.id
+            seriesCatalogueItemDao.upsert(
+                item.copy(
+                    id = newId,
+                    seriesId = seriesId,
+                    workId = item.workId?.let { maps.works[it] },
+                    coverId = item.coverId?.let { maps.covers[it] },
+                ),
+            )
+        }
+
         data.collections.forEach { collection ->
             val newId = maps.collections[collection.id] ?: return@forEach
             collectionDao.upsert(
@@ -134,6 +149,7 @@ class BackupInserter @Inject constructor(
         recordDao.deleteAll()
         collectionItemDao.deleteAll()
         collectionDao.deleteAll()
+        seriesCatalogueItemDao.deleteAll()
         seriesWorkDao.deleteAll()
         seriesDao.deleteAll()
         externalReferenceDao.deleteAll()
@@ -154,4 +170,5 @@ data class RestoreMaps(
     val collections: Map<String, String>,
     val records: Map<String, String>,
     val sessions: Map<String, String>,
+    val catalogueItems: Map<String, String> = emptyMap(),
 )

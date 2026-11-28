@@ -116,3 +116,50 @@ GET /work/{id}/extended
 - Проверка выполнена с ПК; Android-устройство не подключено, поэтому device-проверка не
   выдаётся за выполненную.
 
+
+## 7. Cycle composition: real checks (2026-11-28)
+
+Endpoint added to the integration:
+
+```text
+GET /search-ids?w={comma-separated work ids}
+```
+
+It returns mini-cards (up to 200 IDs per request) with `name`, `name_orig`, `year`, `creators.authors`,
+`image`, `image_preview`. This is an official API endpoint and is used instead of HTML scraping.
+
+Real result for cycle `72` «Хроники Амбера»:
+
+- `children`: 32 nodes (3 cycles, 2 epics, 16 novels, 7 short stories, 1 poem, 1 microstory,
+  2 encyclopedia entries).
+- 25 literary items are stored after excluding containers/encyclopedias.
+- Source order is preserved, including prequels first, then the Corwin and Merlin cycles, then stories.
+- `search-ids` returned cards for all 25 items; 14 had usable cover previews. Missing covers are
+  stored as items with `imageUrl = null` and a local placeholder.
+- Example first items: `work:208239` «Заря Амбера», `work:208240` «Хаос и Амбер», `work:18`
+  «Девять принцев Амбера», `work:22` «Ружья Авалона».
+
+Real search checks (Kotlin provider):
+
+| Query | Work ID | Cycle links |
+|---|---|---|
+| Девять принцев Амбера | `work:18` | `series:72`, `series:7057` |
+| Ружья Авалона | `work:22` | `series:72`, `series:7057` |
+| Хроники Амбера | first child `work:18` | `series:72` |
+| Страж Алексей Пехов | `work:197819` | `series:204782` |
+| Понедельник начинается в субботу | `work:560` | `series:38045` |
+| Дюна | `work:4325` | `series:17877`, `series:4324` |
+
+All six queries returned `SUCCESS`. A cycle query is expanded into child works by the search
+provider; importing the first child creates the full cycle composition, so the user still gets the
+whole cycle without adding every child to the library. A dedicated “import cycle card” screen is not
+part of v1; this is recorded as a UI limitation rather than hidden.
+
+`children` is returned as a flat tree with `deep` levels; no documented pagination exists. The
+integration validates the depth indirectly and does not invent missing elements. Requests are
+bounded: one cycle card, chunked mini-cards (≤200), and covers downloaded with concurrency 3.
+
+Remaining limitation: `originalTitle` is stored on catalogue items, but the `Work` table still does
+not have a separate `originalTitle` column. This is unchanged from the previous iteration and is
+documented rather than masked.
+

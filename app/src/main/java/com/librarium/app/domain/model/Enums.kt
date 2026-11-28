@@ -32,6 +32,10 @@ enum class SessionState { OPEN, COMPLETED }
 
 enum class CoverOwnerType { WORK, COLLECTION, SERIES }
 
+enum class SeriesSyncStatus { NOT_LOADED, LOADING, COMPLETE, PARTIAL, FAILED }
+
+enum class SeriesCatalogueStatus { AVAILABLE, INCOMPLETE, MISSING }
+
 enum class ExternalProvider { GOOGLE_BOOKS, OPEN_LIBRARY, WIKIDATA, FANTLAB, OTHER }
 
 /** Statuses that describe an unfinished passage and therefore must be unique per work. */

@@ -72,6 +72,11 @@ Exit gate: all collection/series acceptance scenarios pass.
 - [x] Open Library adapter.
 - [x] Wikidata/Wikipedia supplemental adapter for Russian metadata.
 - [x] Cycle expansion into Works + Series/SeriesWork; multiple FantLab editions imported.
+- [x] Independent cycle composition (`SeriesCatalogueItem`) with full `children` order, batch
+  mini-cards, local covers, partial sync states and manual refresh. Importing one novel does not add
+  every cycle book to the personal library.
+- [x] Provider work-ID-first identity resolution; ISBN is only a guarded hint and never overwrites
+  another work's external reference.
 - [x] Search aggregation with per-provider statuses, timeouts, cancellation and partial results.
 - [x] Conservative deduplication and edition matching.
 - [x] Seven-day search cache and offline cached results (Room v2).
@@ -98,14 +103,16 @@ Exit gate: all displayed metrics reconcile with database fixtures.
 ## Phase 7 — Backup, polish, release candidate
 
 - [x] Versioned JSON/ZIP backup export.
+- [x] Backup format v2 includes cycle catalogue items, series external identity and local covers;
+  v1 archives remain readable.
 - [x] Validate archive before import.
 - [x] Safe merge and restore flows.
 - [x] Preserve cover files through export/import.
 - [ ] Accessibility and font-scale pass. (Content descriptions, 48dp targets, semantic chart labels
   and sp-based typography are in place; a TalkBack/font-scale device pass is still pending.)
 - [ ] Performance pass with 2,000+ works and large session history.
-- [x] Room migration tests. (v1 → v2 `catalogue_cache` migration is covered by
-  `CatalogueCacheMigrationTest`; v1 remains the base schema.)
+- [x] Room migration tests. (`CatalogueCacheMigrationTest` covers v1 → v3 and
+  `SeriesCatalogueMigrationTest` covers v2 → v3 with existing Series/SeriesWork data.)
 - [ ] Final lint/unit/instrumented checks where device is available. (lint/unit pass; instrumented
   checks were not run.)
 - [x] Release notes and APK output instructions.

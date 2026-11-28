@@ -8,8 +8,10 @@ import androidx.room.Update
 import androidx.room.Upsert
 import com.librarium.app.data.local.entity.CollectionEntity
 import com.librarium.app.data.local.entity.CollectionItemEntity
+import com.librarium.app.data.local.entity.SeriesCatalogueItemEntity
 import com.librarium.app.data.local.entity.SeriesEntity
 import com.librarium.app.data.local.entity.SeriesWorkEntity
+import com.librarium.app.domain.model.ExternalProvider
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -25,6 +27,9 @@ interface SeriesDao {
 
     @Query("SELECT * FROM series ORDER BY name COLLATE NOCASE")
     suspend fun getAll(): List<SeriesEntity>
+
+    @Query("SELECT * FROM series WHERE provider = :provider AND externalId = :externalId LIMIT 1")
+    suspend fun findByExternal(provider: ExternalProvider, externalId: String): SeriesEntity?
 
     @Upsert
     suspend fun upsert(entity: SeriesEntity)
@@ -69,6 +74,44 @@ interface SeriesWorkDao {
     suspend fun deleteForSeries(seriesId: String)
 
     @Query("DELETE FROM series_works")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface SeriesCatalogueItemDao {
+    @Query("SELECT * FROM series_catalogue_items WHERE seriesId = :seriesId ORDER BY position IS NULL, position, title COLLATE NOCASE")
+    fun observeForSeries(seriesId: String): Flow<List<SeriesCatalogueItemEntity>>
+
+    @Query("SELECT * FROM series_catalogue_items")
+    fun observeAll(): Flow<List<SeriesCatalogueItemEntity>>
+
+    @Query("SELECT * FROM series_catalogue_items WHERE seriesId = :seriesId ORDER BY position IS NULL, position, title COLLATE NOCASE")
+    suspend fun getForSeries(seriesId: String): List<SeriesCatalogueItemEntity>
+
+    @Query("SELECT * FROM series_catalogue_items WHERE id = :id")
+    suspend fun getById(id: String): SeriesCatalogueItemEntity?
+
+    @Query(
+        "SELECT * FROM series_catalogue_items WHERE seriesId = :seriesId AND provider = :provider AND externalId = :externalId LIMIT 1",
+    )
+    suspend fun find(seriesId: String, provider: ExternalProvider, externalId: String): SeriesCatalogueItemEntity?
+
+    @Query("SELECT * FROM series_catalogue_items WHERE workId = :workId")
+    suspend fun getForWork(workId: String): List<SeriesCatalogueItemEntity>
+
+    @Query("SELECT * FROM series_catalogue_items")
+    suspend fun getAll(): List<SeriesCatalogueItemEntity>
+
+    @Upsert
+    suspend fun upsert(entity: SeriesCatalogueItemEntity)
+
+    @Upsert
+    suspend fun upsertAll(entities: List<SeriesCatalogueItemEntity>)
+
+    @Query("DELETE FROM series_catalogue_items WHERE seriesId = :seriesId")
+    suspend fun deleteForSeries(seriesId: String)
+
+    @Query("DELETE FROM series_catalogue_items")
     suspend fun deleteAll()
 }
 

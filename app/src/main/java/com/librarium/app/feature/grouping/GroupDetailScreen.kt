@@ -39,19 +39,19 @@ fun GroupDetailScreen(
     var error by remember { mutableStateOf<DomainError?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
+    var selectedItem by remember { mutableStateOf<GroupCatalogueItemUi?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
-            if (event is GroupEvent.ShowError) error = event.error
+            when (event) {
+                is GroupEvent.ShowError -> error = event.error
+                is GroupEvent.OpenWork -> onOpenWork(event.workId)
+            }
         }
     }
 
     if (state.loading) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = colors.accent)
         }
         return
@@ -68,6 +68,10 @@ fun GroupDetailScreen(
     }
 
     val isSeries = state.kind == GroupKind.SERIES
+    val hasCatalogueRecords = state.catalogueItems.any { !it.id.startsWith("local:") }
+    val useCatalogue = isSeries && (state.hasExternalCatalogue || hasCatalogueRecords)
+    val authorLine = state.catalogueItems.firstOrNull { it.authors.isNotBlank() }?.authors
+        ?: state.members.firstOrNull { it.authors.isNotBlank() }?.authors
 
     Column(
         modifier = Modifier
@@ -114,17 +118,45 @@ fun GroupDetailScreen(
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.inkSecondary,
                 )
-                state.description?.let {
+                authorLine?.takeIf { it.isNotBlank() }?.let {
+                    Text(text = it, style = MaterialTheme.typography.bodyMedium, color = colors.inkSecondary)
+                }
+                state.description?.takeIf { it.isNotBlank() }?.let {
                     Text(text = it, style = MaterialTheme.typography.bodySmall, color = colors.inkSecondary)
+                }
+                ProgressLine(completed = state.completedWorks, total = state.totalWorks)
+                if (isSeries) {
+                    MetaText(stringResource(R.string.group_catalogue_total, state.totalWorks))
+                    MetaText(stringResource(R.string.group_library_total, state.inLibraryWorks))
+                }
+                if (state.activeSeconds > 0) {
+                    MetaText(
+                        stringResource(R.string.group_total_time) + ": " + durationText(state.activeSeconds),
+                    )
+                }
+            }
+        }
 
-        GroupMembersSection(
-            state = state,
-            onOpenWork = onOpenWork,
-            onAddWork = { showPicker = true },
-            onMarkCompleted = viewModel::markCompleted,
-            onMove = viewModel::move,
-            onRemove = viewModel::removeWork,
-        )
+        if (useCatalogue) {
+            SeriesCatalogueSection(
+                items = state.catalogueItems,
+                syncStatus = state.syncStatus,
+                lastSyncedAt = state.lastSyncedAt,
+                hasExternalCatalogue = state.hasExternalCatalogue,
+                onRefresh = viewModel::refreshCatalogue,
+                onOpenWork = onOpenWork,
+                onSelectItem = { selectedItem = it },
+            )
+        } else {
+            GroupMembersSection(
+                state = state,
+                onOpenWork = onOpenWork,
+                onAddWork = { showPicker = true },
+                onMarkCompleted = viewModel::markCompleted,
+                onMove = viewModel::move,
+                onRemove = viewModel::removeWork,
+            )
+        }
         Spacer(Modifier.height(16.dp))
     }
 
@@ -137,6 +169,17 @@ fun GroupDetailScreen(
             onPick = { workId ->
                 viewModel.addWork(workId)
                 showPicker = false
+            },
+        )
+    }
+
+    selectedItem?.let { item ->
+        CatalogueItemDialog(
+            item = item,
+            onDismiss = { selectedItem = null },
+            onAdd = {
+                viewModel.addCatalogueItem(item.id)
+                selectedItem = null
             },
         )
     }
@@ -168,10 +211,3 @@ fun GroupDetailScreen(
     }
 }
 
-                }
-                ProgressLine(completed = state.completedWorks, total = state.totalWorks)
-                if (state.activeSeconds > 0) {
-                    MetaText(stringResource(R.string.group_total_time) + ": " + durationText(state.activeSeconds))
-                }
-            }
-        }

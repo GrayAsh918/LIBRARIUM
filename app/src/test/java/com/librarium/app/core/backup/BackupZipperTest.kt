@@ -4,11 +4,14 @@ import com.librarium.app.data.local.entity.AuthorEntity
 import com.librarium.app.data.local.entity.CoverEntity
 import com.librarium.app.data.local.entity.ReadingRecordEntity
 import com.librarium.app.data.local.entity.ReadingSessionEntity
+import com.librarium.app.data.local.entity.SeriesCatalogueItemEntity
+import com.librarium.app.data.local.entity.SeriesEntity
 import com.librarium.app.data.local.entity.WorkAuthorEntity
 import com.librarium.app.data.local.entity.WorkEntity
 import com.librarium.app.domain.model.DomainException
 import com.librarium.app.domain.model.ReadingFormat
 import com.librarium.app.domain.model.ReadingStatus
+import com.librarium.app.domain.model.SeriesCatalogueStatus
 import com.librarium.app.domain.model.SessionEntryMode
 import com.librarium.app.domain.model.SessionState
 import com.librarium.app.domain.model.WorkType
@@ -54,6 +57,20 @@ class BackupZipperTest {
         works = listOf(work),
         authors = listOf(AuthorEntity("a1", "Роджер Желязны", "роджер желязны")),
         workAuthors = listOf(WorkAuthorEntity("w1", "a1", 0)),
+        series = listOf(
+            SeriesEntity(
+                id = "s1", name = "Хроники Амбера", description = null, coverId = "cover1",
+                createdAt = 0, updatedAt = 0,
+            ),
+        ),
+        seriesCatalogueItems = listOf(
+            SeriesCatalogueItemEntity(
+                id = "ci1", seriesId = "s1", provider = com.librarium.app.domain.model.ExternalProvider.FANTLAB,
+                externalId = "work:18", title = "Девять принцев Амбера", authors = "Роджер Желязны",
+                position = 1.0, positionLabel = "1", year = 1970, coverId = "cover1", workId = "w1",
+                status = SeriesCatalogueStatus.AVAILABLE, lastUpdatedAt = 0,
+            ),
+        ),
         readingRecords = listOf(
             ReadingRecordEntity(
                 id = "r1",
@@ -111,6 +128,8 @@ class BackupZipperTest {
         assertEquals(1, parsed.data.works.size)
         assertEquals("Девять принцев Амбера", parsed.data.works.first().title)
         assertEquals(1, parsed.data.readingSessions.size)
+        assertEquals(1, parsed.data.seriesCatalogueItems.size)
+        assertEquals("s1", parsed.data.seriesCatalogueItems.single().seriesId)
         assertEquals(BackupCodec.FORMAT_VERSION, parsed.manifest.formatVersion)
         assertArrayEquals(byteArrayOf(1, 2, 3, 4), parsed.coverFiles[cover.relativePath])
     }

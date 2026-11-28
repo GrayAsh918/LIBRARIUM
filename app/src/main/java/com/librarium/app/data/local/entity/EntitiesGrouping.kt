@@ -1,11 +1,15 @@
 package com.librarium.app.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.librarium.app.domain.model.ExternalProvider
 import com.librarium.app.domain.model.ReadingFormat
 import com.librarium.app.domain.model.ReadingStatus
+import com.librarium.app.domain.model.SeriesCatalogueStatus
+import com.librarium.app.domain.model.SeriesSyncStatus
 import com.librarium.app.domain.model.SessionEntryMode
 import com.librarium.app.domain.model.SessionState
 import kotlinx.serialization.Serializable
@@ -20,7 +24,11 @@ import kotlinx.serialization.Serializable
             onDelete = ForeignKey.SET_NULL,
         ),
     ],
-    indices = [Index("name"), Index("coverId")],
+    indices = [
+        Index("name"),
+        Index("coverId"),
+        Index(value = ["provider", "externalId"], unique = true),
+    ],
 )
 @Serializable
 data class SeriesEntity(
@@ -30,6 +38,11 @@ data class SeriesEntity(
     val coverId: String?,
     val createdAt: Long,
     val updatedAt: Long,
+    val provider: ExternalProvider? = null,
+    val externalId: String? = null,
+    @ColumnInfo(defaultValue = "NOT_LOADED") val syncStatus: SeriesSyncStatus = SeriesSyncStatus.NOT_LOADED,
+    val lastSyncedAt: Long? = null,
+    val lastSyncAttemptAt: Long? = null,
 )
 
 @Entity(
@@ -58,6 +71,59 @@ data class SeriesWorkEntity(
     val position: Double?,
     val positionLabel: String?,
     val addedAt: Long,
+)
+
+@Entity(
+    tableName = "series_catalogue_items",
+    foreignKeys = [
+        ForeignKey(
+            entity = SeriesEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["seriesId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = WorkEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["workId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+        ForeignKey(
+            entity = CoverEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["coverId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [
+        Index(value = ["seriesId", "provider", "externalId"], unique = true),
+        Index("workId"),
+        Index("coverId"),
+        Index(value = ["provider", "externalId"]),
+    ],
+)
+@Serializable
+data class SeriesCatalogueItemEntity(
+    @PrimaryKey val id: String,
+    val seriesId: String,
+    val provider: ExternalProvider,
+    val externalId: String,
+    val title: String,
+    val originalTitle: String? = null,
+    /** JSON array of alternative titles; kept as text to avoid a second converter. */
+    val altTitles: String? = null,
+    val authors: String,
+    val position: Double? = null,
+    val positionLabel: String? = null,
+    val year: Int? = null,
+    val description: String? = null,
+    /** Source preview URL; only used to obtain a local cover, never as the permanent display. */
+    val imageUrl: String? = null,
+    val coverId: String? = null,
+    val workId: String? = null,
+    val status: SeriesCatalogueStatus = SeriesCatalogueStatus.AVAILABLE,
+    val lastUpdatedAt: Long,
+    val lastAttemptAt: Long? = null,
 )
 
 @Entity(

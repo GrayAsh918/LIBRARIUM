@@ -8,6 +8,8 @@ import com.librarium.app.domain.model.DomainError
 import com.librarium.app.domain.model.DomainException
 import com.librarium.app.domain.model.ReadingFormat
 import com.librarium.app.domain.model.ReadingStatus
+import com.librarium.app.domain.model.SeriesCatalogueStatus
+import com.librarium.app.domain.model.SeriesSyncStatus
 import com.librarium.app.domain.repository.CollectionRepository
 import com.librarium.app.domain.repository.ReadingRepository
 import com.librarium.app.domain.repository.SeriesRepository
@@ -33,6 +35,24 @@ data class GroupMemberUi(
     val completed: Boolean,
     val activeRecordId: String?,
     val activeTimeSeconds: Long,
+    val coverPath: String? = null,
+    val year: Int? = null,
+)
+
+data class GroupCatalogueItemUi(
+    val id: String,
+    val workId: String?,
+    val title: String,
+    val originalTitle: String?,
+    val authors: String,
+    val positionLabel: String?,
+    val year: Int?,
+    val coverPath: String?,
+    val inLibrary: Boolean,
+    val readingStatus: ReadingStatus?,
+    val readingFormat: ReadingFormat? = null,
+    val completed: Boolean,
+    val status: SeriesCatalogueStatus,
 )
 
 data class GroupDetailUi(
@@ -45,8 +65,13 @@ data class GroupDetailUi(
     val coverPath: String? = null,
     val completedWorks: Int = 0,
     val totalWorks: Int = 0,
+    val inLibraryWorks: Int = 0,
     val activeSeconds: Long = 0,
     val members: List<GroupMemberUi> = emptyList(),
+    val catalogueItems: List<GroupCatalogueItemUi> = emptyList(),
+    val syncStatus: SeriesSyncStatus = SeriesSyncStatus.NOT_LOADED,
+    val lastSyncedAt: Long? = null,
+    val hasExternalCatalogue: Boolean = false,
     val availableWorks: List<Pair<String, String>> = emptyList(),
 )
 
@@ -132,6 +157,22 @@ class GroupDetailViewModel @Inject constructor(
         onDeleted()
     }
 
+    fun refreshCatalogue() = runAction {
+        if (kind == GroupKind.SERIES) seriesRepository.refreshCatalogue(groupId)
+    }
+
+    fun addCatalogueItem(itemId: String) {
+        if (kind != GroupKind.SERIES) return
+        viewModelScope.launch {
+            try {
+                val workId = seriesRepository.importCatalogueItem(groupId, itemId)
+                events.emit(GroupEvent.OpenWork(workId))
+            } catch (exception: Exception) {
+                events.emit(GroupEvent.ShowError((exception as? DomainException)?.error ?: DomainError.IO_ERROR))
+            }
+        }
+    }
+
     private fun runAction(block: suspend () -> Unit) {
         viewModelScope.launch {
             try {
@@ -145,4 +186,5 @@ class GroupDetailViewModel @Inject constructor(
 
 sealed interface GroupEvent {
     data class ShowError(val error: DomainError) : GroupEvent
+    data class OpenWork(val workId: String) : GroupEvent
 }

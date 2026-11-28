@@ -10,6 +10,7 @@ data class BackupSummary(
     val readingRecords: Int,
     val readingSessions: Int,
     val covers: Int,
+    val seriesCatalogueItems: Int = 0,
 )
 
 data class BackupPreview(
@@ -23,6 +24,7 @@ data class BackupPreview(
     val readingRecords: Int,
     val readingSessions: Int,
     val covers: Int,
+    val seriesCatalogueItems: Int = 0,
 )
 
 enum class ImportMode { MERGE, REPLACE }

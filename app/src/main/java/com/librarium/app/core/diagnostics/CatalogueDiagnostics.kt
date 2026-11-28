@@ -14,6 +14,9 @@ interface CatalogueDiagnostics {
         httpCode: Int?,
         message: String?,
     )
+
+    /** Diagnostics for a conflicting external identifier; never shown as a stack trace in UI. */
+    fun importConflict(message: String) = Unit
 }
 
 @Singleton
@@ -28,6 +31,10 @@ class AndroidCatalogueDiagnostics @Inject constructor() : CatalogueDiagnostics {
             TAG,
             "provider=${provider.name} status=$status http=${httpCode ?: "-"} detail=${message.orEmpty().take(200)}",
         )
+    }
+
+    override fun importConflict(message: String) {
+        Log.w(TAG, "import conflict: ${message.take(300)}")
     }
 
     private companion object {

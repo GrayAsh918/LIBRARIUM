@@ -105,6 +105,11 @@ Series supports:
 - Optional sequence label/order (allow values such as 1, 2, 2.5, 3 or a free-form display label).
 - Progress by unique member works completed at least once.
 - Aggregate reading statistics derived from reading records of member works.
+- A provider-backed catalogue composition (FantLab) that can contain works not yet added to the
+  personal library. These catalogue items are not Works and must not be counted as completed,
+  read, owned, or automatically added. A catalogue item can later be linked to a real Work.
+- Composition sync states and a manual refresh. A failed or partial sync must not remove already
+  stored items and must never roll back a successful book import.
 
 ### 4.5 Collections and compilations
 

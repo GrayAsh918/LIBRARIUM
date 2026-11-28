@@ -31,6 +31,15 @@ data class CatalogueEdition(
             ?: listOfNotNull(externalId, title, year?.toString()).joinToString("|")
 }
 
+/** One external series/cycle attached to a catalogue Work. */
+@Serializable
+data class CatalogueSeriesLink(
+    val provider: ExternalProvider,
+    val externalId: String,
+    val title: String?,
+    val position: Int? = null,
+)
+
 /**
  * Normalized catalogue result. It represents one literary Work candidate and may carry several
  * editions. Provider-specific null values are preserved; nothing is invented.
@@ -58,6 +67,7 @@ data class CatalogueBook(
     val seriesTitle: String? = null,
     val seriesExternalId: String? = null,
     val seriesPosition: Int? = null,
+    val seriesLinks: List<CatalogueSeriesLink> = emptyList(),
 ) {
     val searchKey: String
         get() = listOfNotNull(

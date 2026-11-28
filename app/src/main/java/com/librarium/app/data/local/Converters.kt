@@ -6,6 +6,8 @@ import com.librarium.app.domain.model.EditionFormat
 import com.librarium.app.domain.model.ExternalProvider
 import com.librarium.app.domain.model.ReadingFormat
 import com.librarium.app.domain.model.ReadingStatus
+import com.librarium.app.domain.model.SeriesCatalogueStatus
+import com.librarium.app.domain.model.SeriesSyncStatus
 import com.librarium.app.domain.model.SessionEntryMode
 import com.librarium.app.domain.model.SessionState
 import com.librarium.app.domain.model.WorkType
@@ -50,6 +52,16 @@ class Converters {
 
     @TypeConverter fun stringToProvider(value: String): ExternalProvider =
         enumValueOrDefault(value, ExternalProvider.OTHER)
+
+    @TypeConverter fun seriesSyncStatusToString(value: SeriesSyncStatus): String = value.name
+
+    @TypeConverter fun stringToSeriesSyncStatus(value: String): SeriesSyncStatus =
+        enumValueOrDefault(value, SeriesSyncStatus.NOT_LOADED)
+
+    @TypeConverter fun seriesCatalogueStatusToString(value: SeriesCatalogueStatus): String = value.name
+
+    @TypeConverter fun stringToSeriesCatalogueStatus(value: String): SeriesCatalogueStatus =
+        enumValueOrDefault(value, SeriesCatalogueStatus.INCOMPLETE)
 
     private inline fun <reified T : Enum<T>> enumValueOrDefault(value: String, default: T): T =
         runCatching { enumValueOf<T>(value) }.getOrDefault(default)

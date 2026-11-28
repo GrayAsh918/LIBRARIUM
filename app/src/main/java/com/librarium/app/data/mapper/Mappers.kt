@@ -90,6 +90,11 @@ fun SeriesEntity.toDomain(): Series = Series(
     coverId = coverId,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    provider = provider,
+    externalId = externalId,
+    syncStatus = syncStatus,
+    lastSyncedAt = lastSyncedAt,
+    lastSyncAttemptAt = lastSyncAttemptAt,
 )
 
 fun SeriesWorkEntity.toDomain(): Triple<String, String, Double?> = Triple(seriesId, workId, position)

@@ -69,6 +69,11 @@ data class Series(
     val coverId: String?,
     val createdAt: Long,
     val updatedAt: Long,
+    val provider: ExternalProvider? = null,
+    val externalId: String? = null,
+    val syncStatus: SeriesSyncStatus = SeriesSyncStatus.NOT_LOADED,
+    val lastSyncedAt: Long? = null,
+    val lastSyncAttemptAt: Long? = null,
 )
 
 data class SeriesMembership(

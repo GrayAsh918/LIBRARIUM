@@ -8,6 +8,7 @@ import com.librarium.app.data.local.entity.EditionEntity
 import com.librarium.app.data.local.entity.ExternalReferenceEntity
 import com.librarium.app.data.local.entity.ReadingRecordEntity
 import com.librarium.app.data.local.entity.ReadingSessionEntity
+import com.librarium.app.data.local.entity.SeriesCatalogueItemEntity
 import com.librarium.app.data.local.entity.SeriesEntity
 import com.librarium.app.data.local.entity.SeriesWorkEntity
 import com.librarium.app.data.local.entity.WorkAuthorEntity
@@ -26,6 +27,7 @@ data class BackupData(
     val editions: List<EditionEntity> = emptyList(),
     val series: List<SeriesEntity> = emptyList(),
     val seriesWorks: List<SeriesWorkEntity> = emptyList(),
+    val seriesCatalogueItems: List<SeriesCatalogueItemEntity> = emptyList(),
     val collections: List<CollectionEntity> = emptyList(),
     val collectionItems: List<CollectionItemEntity> = emptyList(),
     val readingRecords: List<ReadingRecordEntity> = emptyList(),
@@ -50,7 +52,7 @@ class ParsedBackup(
 
 object BackupCodec {
 
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
     private const val MANIFEST_ENTRY = "manifest.json"
     private const val DATA_ENTRY = "data.json"
     const val COVERS_PREFIX = "covers/"
@@ -92,6 +94,7 @@ object BackupCodec {
                 "authors" to data.authors.size,
                 "editions" to data.editions.size,
                 "series" to data.series.size,
+                "seriesCatalogueItems" to data.seriesCatalogueItems.size,
                 "collections" to data.collections.size,
                 "readingRecords" to data.readingRecords.size,
                 "readingSessions" to data.readingSessions.size,

@@ -288,3 +288,49 @@ from all keyless sources. Raw output: `app/build/audit/live-results.txt` (genera
 - FantLab does not always provide a work cover; placeholder is used.
 - Google Books keyless remains HTTP 429 on the tested network.
 
+
+## 2026-11-28 — Full cycle catalogue, import identity and covers
+
+### Scope
+
+- New Room v3 `series_catalogue_items` table with provider work ID, position, original/alternative
+  titles, authors, year, source preview URL, local cover link, nullable Work link, item status and
+  timestamps. `Series` gained provider/external cycle ID and sync status/timestamps.
+- Explicit `2 → 3` migration; exported `3.json`; migration test from a real v2 database preserves
+  old Series, SeriesWork and Work rows.
+- Import identity fixed: provider work ID first, then normalized title/alt title + author, then ISBN
+  only with a same-title/same-author check. Conflicting ISBNs and edition/work references are
+  skipped and logged; references are never overwritten.
+- FantLab cycle composition is now independent of the personal library. Import schedules a
+  background synchronization; `SeriesCatalogueSynchronizer` reads all `children` in source order,
+  calls official `/search-ids` in ≤200-ID batches for metadata/covers, links existing Works by
+  `work:<id>`, and downloads local preview covers with concurrency 3.
+- Partial status model: NOT_LOADED, LOADING, COMPLETE, PARTIAL, FAILED. Cycle/child/cover failures
+  do not roll back the main import; old items survive partial refreshes; cancellation propagates.
+- Series UI rewritten: cover, position, title, original title, authors, year, library/reading
+  statuses, progress, sync state, refresh action, details/add dialog. Collections keep their
+  existing separate model and flows.
+- Backup format v2 includes SeriesCatalogueItem rows and series external identity; v1 backups remain
+  readable; cover files and Work/series links are restored.
+- New tests: identity/ISBN conflict cases, cycle sync/partial/failure/cancellation, local cover
+  download, series UI mapping, item linking, multiple works sharing one cycle, backup codec/restore,
+  and v2→v3 migration.
+
+### Real FantLab checks
+
+- Cycle 72 «Хроники Амбера»: 32 children, 25 literary items; 14 available preview covers.
+  `children` order is preserved; `search-ids` returned all 25 cards.
+- Queries verified SUCCESS: «Девять принцев Амбера» (`work:18`), «Ружья Авалона» (`work:22`),
+  «Страж Алексей Пехов» (`work:197819`, `series:204782`), «Понедельник начинается в субботу»
+  (`work:560`, `series:38045`), «Дюна» (`work:4325`, `series:17877`/`series:4324`).
+- No key/OAuth used; API v0.9 test mode and undocumented rate limit remain known constraints.
+
+### Verification
+
+- `.\gradlew.bat cleanTestDebugUnitTest testDebugUnitTest` — 119 tests, 0 failures across 25
+  suites.
+- `.\gradlew.bat lintDebug` — 0 errors, 95 warnings.
+- `.\gradlew.bat assembleDebug` — BUILD SUCCESSFUL.
+- No Android device/emulator was connected; instrumentation/on-device verification is explicitly
+  not claimed.
+

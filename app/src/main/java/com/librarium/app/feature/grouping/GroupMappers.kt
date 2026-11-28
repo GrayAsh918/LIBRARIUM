@@ -10,9 +10,15 @@ internal fun SeriesDetails.toGroupUi(storage: CoverStorage): GroupDetailUi = Gro
     id = series.id,
     title = series.name,
     description = series.description,
-    coverPath = storage.absolutePath(cover?.thumbnailRelativePath ?: cover?.relativePath),
+    coverPath = storage.absolutePath(
+        cover?.thumbnailRelativePath ?: cover?.relativePath
+            ?: catalogueItems.firstOrNull { it.cover != null }?.cover?.let {
+                it.thumbnailRelativePath ?: it.relativePath
+            },
+    ),
     completedWorks = completedWorks,
-    totalWorks = members.size,
+    totalWorks = totalWorks,
+    inLibraryWorks = inLibraryWorks,
     activeSeconds = activeTimeSeconds,
     members = members.map {
         GroupMemberUi(
@@ -23,8 +29,31 @@ internal fun SeriesDetails.toGroupUi(storage: CoverStorage): GroupDetailUi = Gro
             completed = it.completed,
             activeRecordId = it.activeRecordId,
             activeTimeSeconds = it.activeSeconds,
+            year = it.work.publicationYear,
         )
     },
+    catalogueItems = catalogueItems.map { item ->
+        GroupCatalogueItemUi(
+            id = item.id,
+            workId = item.workId,
+            title = item.title,
+            originalTitle = item.originalTitle,
+            authors = item.authors,
+            positionLabel = item.positionLabel,
+            year = item.year,
+            coverPath = storage.absolutePath(
+                item.cover?.thumbnailRelativePath ?: item.cover?.relativePath,
+            ),
+            inLibrary = item.inLibrary,
+            readingStatus = item.readingStatus,
+            readingFormat = item.readingFormat,
+            completed = item.completed,
+            status = item.status,
+        )
+    },
+    syncStatus = series.syncStatus,
+    lastSyncedAt = series.lastSyncedAt,
+    hasExternalCatalogue = series.externalId != null,
 )
 
 internal fun CollectionDetails.toGroupUi(storage: CoverStorage): GroupDetailUi = GroupDetailUi(
@@ -36,6 +65,7 @@ internal fun CollectionDetails.toGroupUi(storage: CoverStorage): GroupDetailUi =
     coverPath = storage.absolutePath(cover?.thumbnailRelativePath ?: cover?.relativePath),
     completedWorks = completedWorks,
     totalWorks = members.size,
+    inLibraryWorks = members.size,
     activeSeconds = activeTimeSeconds,
     members = members.map {
         GroupMemberUi(
@@ -46,6 +76,7 @@ internal fun CollectionDetails.toGroupUi(storage: CoverStorage): GroupDetailUi =
             completed = it.completed,
             activeRecordId = it.activeRecordId,
             activeTimeSeconds = it.activeSeconds,
+            year = it.work.publicationYear,
         )
     },
 )

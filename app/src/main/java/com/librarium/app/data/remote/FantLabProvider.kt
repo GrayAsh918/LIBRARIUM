@@ -6,6 +6,7 @@ import com.librarium.app.domain.catalogue.SearchProviderStatus
 import com.librarium.app.domain.model.CatalogueBook
 import com.librarium.app.domain.model.CatalogueSource
 import com.librarium.app.domain.model.ExternalProvider
+import com.librarium.app.domain.model.SeriesCatalogueStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -22,7 +23,7 @@ class FantLabProvider(
     client: OkHttpClient,
     private val json: Json,
     private val baseUrl: String = DEFAULT_BASE_URL,
-) : BookSearchProvider {
+) : BookSearchProvider, SeriesCatalogueSource {
 
     override val provider: ExternalProvider = ExternalProvider.FANTLAB
     override val timeoutMillis: Long = 20_000
@@ -114,7 +115,7 @@ class FantLabProvider(
                 match = match,
                 entity = entity,
                 editions = editions,
-                parentCycle = FantLabMapper.parentCycle(entity),
+                parentCycles = FantLabMapper.parentCycles(entity),
             ),
         )
     }
@@ -224,6 +225,141 @@ class FantLabProvider(
         path.split('/').filter { it.isNotBlank() }.forEach { builder.addPathSegment(it) }
         params.forEach { (name, value) -> builder.addQueryParameter(name, value) }
         return builder.build()
+    }
+
+    override suspend fun fetchCycle(cycleId: Int): FantLabCycleResult? = withContext(Dispatchers.IO) {
+        try {
+            val cycle = loadWork(cycleId)
+                ?: return@withContext FantLabCycleResult(
+                    cycleId = cycleId,
+                    title = null,
+                    originalTitle = null,
+                    authors = "",
+                    items = emptyList(),
+                    complete = false,
+                    technicalMessage = "cycle card unavailable",
+                )
+            val ordered = cycle.children
+                .filter(::isCompositionItem)
+                .distinctBy { it.workId.intValue() }
+            if (ordered.isEmpty()) {
+                return@withContext FantLabCycleResult(
+                    cycleId = cycleId,
+                    title = FantLabMapper.clean(cycle.workName),
+                    originalTitle = FantLabMapper.clean(cycle.originalName),
+                    authors = cycle.authors.mapNotNull { FantLabMapper.clean(it.name) }.joinToString(", "),
+                    items = emptyList(),
+                    complete = false,
+                    technicalMessage = "empty cycle composition",
+                )
+            }
+            val mini = loadMiniCards(ordered.mapNotNull { it.workId.intValue() })
+            val items = ordered.mapIndexedNotNull { index, child ->
+                try {
+                    buildCycleItem(child, index, mini.cards)
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (throwable: Throwable) {
+                    null
+                }
+            }
+            val complete = items.isNotEmpty() && mini.success && items.all { it.status == SeriesCatalogueStatus.AVAILABLE }
+            FantLabCycleResult(
+                cycleId = cycleId,
+                title = FantLabMapper.clean(cycle.workName),
+                originalTitle = FantLabMapper.clean(cycle.originalName),
+                authors = cycle.authors.mapNotNull { FantLabMapper.clean(it.name) }.joinToString(", "),
+                items = items,
+                complete = complete,
+                technicalMessage = if (mini.success) null else "mini-cards unavailable",
+            )
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (throwable: Throwable) {
+            FantLabCycleResult(
+                cycleId = cycleId,
+                title = null,
+                originalTitle = null,
+                authors = "",
+                items = emptyList(),
+                complete = false,
+                technicalMessage = throwable::class.java.simpleName,
+            )
+        }
+    }
+
+    private fun buildCycleItem(
+        child: FantLabChild,
+        index: Int,
+        cards: Map<Int, FantLabMiniWork>,
+    ): FantLabCycleItem? {
+        val id = child.workId.intValue() ?: return null
+        val card = cards[id]
+        return FantLabCycleItem(
+            externalId = "work:$id",
+            title = FantLabMapper.clean(card?.name)
+                ?: FantLabMapper.clean(child.workName)
+                ?: FantLabMapper.clean(child.originalName)
+                ?: "Без названия",
+            originalTitle = FantLabMapper.clean(card?.originalName)
+                ?: FantLabMapper.clean(child.originalName),
+            altTitles = (child.alternativeName ?: "")
+                .split(';').mapNotNull(FantLabMapper::clean).distinct(),
+            authors = card?.creators?.authors?.mapNotNull { FantLabMapper.clean(it.name) }
+                ?.filter { it.isNotBlank() }?.joinToString(", ")
+                ?.takeIf { it.isNotBlank() }
+                ?: child.authors.mapNotNull { FantLabMapper.clean(it.name) }.joinToString(", "),
+            position = index + 1,
+            year = card?.year.intValue()?.takeIf { it > 0 }
+                ?: child.workYear.intValue()?.takeIf { it > 0 },
+            description = FantLabMapper.clean(card?.description)
+                ?: FantLabMapper.clean(child.description),
+            coverUrl = FantLabMapper.imageUrl(card?.imagePreview ?: card?.image),
+            status = if (card == null) SeriesCatalogueStatus.INCOMPLETE else SeriesCatalogueStatus.AVAILABLE,
+        )
+    }
+
+    private fun isCompositionItem(child: FantLabChild): Boolean {
+        val type = (child.workTypeName ?: child.workType).orEmpty().lowercase()
+        if (type in setOf("cycle", "цикл", "epic", "роман-эпопея", "encyclopedy", "энциклопедия/справочник")) {
+            return false
+        }
+        return FantLabMapper.isLiteraryChild(child)
+    }
+
+    private data class MiniCardsResult(
+        val cards: Map<Int, FantLabMiniWork>,
+        val success: Boolean,
+    )
+
+    private suspend fun loadMiniCards(ids: List<Int>): MiniCardsResult {
+        if (ids.isEmpty()) return MiniCardsResult(emptyMap(), true)
+        val cards = mutableMapOf<Int, FantLabMiniWork>()
+        var success = true
+        ids.distinct().chunked(200).forEach { chunk ->
+            try {
+                val response = http.get(
+                    url = buildUrl("search-ids", listOf("w" to chunk.joinToString(","))),
+                    userAgent = USER_AGENT,
+                )
+                if (!response.isSuccessful) {
+                    success = false
+                } else {
+                    val parsed = json.decodeFromString(
+                        FantLabMiniCardsResponse.serializer(),
+                        response.body.orEmpty(),
+                    )
+                    parsed.works.forEach { work ->
+                        work.id.intValue()?.let { id -> cards[id] = work }
+                    }
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (throwable: Throwable) {
+                success = false
+            }
+        }
+        return MiniCardsResult(cards, success)
     }
 
     private companion object {

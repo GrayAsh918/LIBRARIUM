@@ -27,8 +27,11 @@ The first release focuses on a beautiful, calm library experience and reliable r
 ## Catalogue search
 
 - **FantLab** is the primary keyless source for Russian-language works and editions. It uses the
-  official API (`/search-works`, `/work/{id}/extended`), expands cycles into separate works, and
-  imports Russian editions with ISBNs when available.
+  official API (`/search-works`, `/work/{id}/extended`, `/search-ids`), expands cycles into separate
+  works, and imports Russian editions with ISBNs when available.
+- A literary cycle's full composition is stored independently of the personal library. Importing one
+  novel loads the available cycle, shows covers/statuses for all items, and does not add unimported
+  books to the library. See [`docs/SERIES_CATALOGUE.md`](docs/SERIES_CATALOGUE.md).
 - **Open Library** is the broad international source (search + covers).
 - **Wikidata** (found through the official Wikipedia Search API) supplements Russian and English
   metadata: authors, publication year, ISBN/pages when present. No HTML is parsed.

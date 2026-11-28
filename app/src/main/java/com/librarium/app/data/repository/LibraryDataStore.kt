@@ -6,6 +6,7 @@ import com.librarium.app.data.local.dao.CollectionItemDao
 import com.librarium.app.data.local.dao.EditionDao
 import com.librarium.app.data.local.dao.ReadingRecordDao
 import com.librarium.app.data.local.dao.ReadingSessionDao
+import com.librarium.app.data.local.dao.SeriesCatalogueItemDao
 import com.librarium.app.data.local.dao.SeriesDao
 import com.librarium.app.data.local.dao.SeriesWorkDao
 import com.librarium.app.data.local.dao.WorkAuthorDao
@@ -15,6 +16,7 @@ import com.librarium.app.data.local.entity.CollectionEntity
 import com.librarium.app.data.local.entity.CollectionItemEntity
 import com.librarium.app.data.local.entity.ReadingRecordEntity
 import com.librarium.app.data.local.entity.ReadingSessionEntity
+import com.librarium.app.data.local.entity.SeriesCatalogueItemEntity
 import com.librarium.app.data.local.entity.SeriesEntity
 import com.librarium.app.data.local.entity.SeriesWorkEntity
 import com.librarium.app.data.local.entity.WorkAuthorEntity
@@ -35,6 +37,7 @@ data class CoreData(
 data class GroupingData(
     val series: List<SeriesEntity>,
     val seriesWorks: List<SeriesWorkEntity>,
+    val seriesCatalogueItems: List<SeriesCatalogueItemEntity> = emptyList(),
     val collections: List<CollectionEntity>,
     val collectionItems: List<CollectionItemEntity>,
 )
@@ -56,6 +59,7 @@ class LibraryDataStore @Inject constructor(
     workAuthorDao: WorkAuthorDao,
     seriesDao: SeriesDao,
     seriesWorkDao: SeriesWorkDao,
+    seriesCatalogueItemDao: SeriesCatalogueItemDao,
     collectionDao: CollectionDao,
     collectionItemDao: CollectionItemDao,
     readingRecordDao: ReadingRecordDao,
@@ -75,10 +79,11 @@ class LibraryDataStore @Inject constructor(
     val groupings: Flow<GroupingData> = combine(
         seriesDao.observeAll(),
         seriesWorkDao.observeAll(),
+        seriesCatalogueItemDao.observeAll(),
         collectionDao.observeAll(),
         collectionItemDao.observeAll(),
-    ) { series, seriesWorks, collections, collectionItems ->
-        GroupingData(series, seriesWorks, collections, collectionItems)
+    ) { series, seriesWorks, seriesCatalogueItems, collections, collectionItems ->
+        GroupingData(series, seriesWorks, seriesCatalogueItems, collections, collectionItems)
     }
 
     val reading: Flow<ReadingData> = combine(

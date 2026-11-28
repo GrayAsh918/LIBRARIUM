@@ -1,10 +1,12 @@
 package com.librarium.app.data.repository
 
 import androidx.test.core.app.ApplicationProvider
+import com.librarium.app.core.database.LibrariumDatabase
 import com.librarium.app.core.diagnostics.CatalogueDiagnostics
 import com.librarium.app.core.images.CoverStorage
 import com.librarium.app.core.network.NetworkStatus
 import com.librarium.app.data.local.DatabaseTestBase
+import com.librarium.app.data.mapper.toDomain
 import com.librarium.app.data.remote.FakeTimeProvider
 import com.librarium.app.data.remote.SearchCoordinator
 import com.librarium.app.domain.catalogue.SearchProviderStatus
@@ -12,6 +14,7 @@ import com.librarium.app.domain.model.Author
 import com.librarium.app.domain.model.CatalogueBook
 import com.librarium.app.domain.model.CatalogueEdition
 import com.librarium.app.domain.model.CatalogueSource
+import com.librarium.app.domain.model.CatalogueSeriesLink
 import com.librarium.app.domain.model.Cover
 import com.librarium.app.domain.model.ExternalProvider
 import com.librarium.app.domain.model.Work
@@ -21,6 +24,7 @@ import com.librarium.app.domain.model.WorkSummary
 import com.librarium.app.domain.model.WorkType
 import com.librarium.app.domain.repository.WorkRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -41,11 +45,31 @@ class CatalogueImportTest : DatabaseTestBase() {
 
     private class FakeWorkRepository(
         private val persistence: WorkPersistence,
+        private val db: LibrariumDatabase,
     ) : WorkRepository {
-        override fun observeLibrary(): Flow<List<WorkSummary>> = flowOf(emptyList())
+        override fun observeLibrary(): Flow<List<WorkSummary>> = flow {
+            emit(
+                db.workDao().getAll().map { work ->
+                    val domain = work.toDomain()
+                    WorkSummary(
+                        work = domain,
+                        authorNames = db.authorDao().getAuthorNames(work.id).joinToString(", "),
+                        seriesNames = emptyList(),
+                        collectionNames = emptyList(),
+                        latestStatus = null,
+                        latestFormat = null,
+                        activeRecord = null,
+                        activeTimeSeconds = 0,
+                        lastActivityAt = work.updatedAt,
+                        completedRecordCount = 0,
+                        hasOpenTimer = false,
+                    )
+                },
+            )
+        }
         override fun observeWorkDetails(workId: String): Flow<WorkDetails?> = flowOf(null)
         override fun observeWorkSummariesByIds(workIds: Flow<List<String>>): Flow<List<WorkSummary>> = flowOf(emptyList())
-        override suspend fun getWork(workId: String): Work? = null
+        override suspend fun getWork(workId: String): Work? = db.workDao().getById(workId)?.toDomain()
         override suspend fun getAllWorks(): List<Work> = emptyList()
         override suspend fun saveWork(draft: WorkDraft): String = persistence.save(draft)
         override suspend fun deleteWork(workId: String) = Unit
@@ -53,7 +77,12 @@ class CatalogueImportTest : DatabaseTestBase() {
         override suspend fun getCover(id: String): Cover? = null
     }
 
-    private fun repository(workRepository: WorkRepository): CatalogueRepositoryImpl {
+    private fun repository(
+        workRepository: WorkRepository,
+        scheduler: SeriesSyncScheduler = object : SeriesSyncScheduler {
+            override fun schedule(seriesId: String, cycleId: Int) = Unit
+        },
+    ): CatalogueRepositoryImpl {
         val cache = CatalogueCache(db.catalogueCacheDao(), Json { ignoreUnknownKeys = true }, time)
         val coordinator = SearchCoordinator(
             providers = emptyList(),
@@ -81,6 +110,15 @@ class CatalogueImportTest : DatabaseTestBase() {
             externalReferenceDao = db.externalReferenceDao(),
             seriesDao = db.seriesDao(),
             seriesWorkDao = db.seriesWorkDao(),
+            scheduler = scheduler,
+            diagnostics = object : CatalogueDiagnostics {
+                override fun providerResult(
+                    provider: ExternalProvider,
+                    status: SearchProviderStatus,
+                    httpCode: Int?,
+                    message: String?,
+                ) = Unit
+            },
             time = time,
         )
     }
@@ -158,7 +196,7 @@ class CatalogueImportTest : DatabaseTestBase() {
             db, db.workDao(), db.authorDao(), db.workAuthorDao(), db.coverDao(),
             CoverStorage(ApplicationProvider.getApplicationContext()), time,
         )
-        val repository = repository(FakeWorkRepository(persistence))
+        val repository = repository(FakeWorkRepository(persistence, db))
 
         val workId = repository.importBook(catalogueBook)
 
@@ -183,7 +221,7 @@ class CatalogueImportTest : DatabaseTestBase() {
             db, db.workDao(), db.authorDao(), db.workAuthorDao(), db.coverDao(),
             CoverStorage(ApplicationProvider.getApplicationContext()), time,
         )
-        val repository = repository(FakeWorkRepository(persistence))
+        val repository = repository(FakeWorkRepository(persistence, db))
 
         val first = repository.importBook(catalogueBook)
         val second = repository.importBook(catalogueBook)
@@ -200,7 +238,7 @@ class CatalogueImportTest : DatabaseTestBase() {
             db, db.workDao(), db.authorDao(), db.workAuthorDao(), db.coverDao(),
             CoverStorage(ApplicationProvider.getApplicationContext()), time,
         )
-        val repository = repository(FakeWorkRepository(persistence))
+        val repository = repository(FakeWorkRepository(persistence, db))
 
         val workId = repository.importBook(fantLabBook)
 
@@ -215,10 +253,11 @@ class CatalogueImportTest : DatabaseTestBase() {
         assertTrue(references.any { it.provider == ExternalProvider.FANTLAB && it.externalId == "work:197819" })
         assertTrue(references.any { it.externalId == "edition:45264" && it.editionId != null })
         assertTrue(references.any { it.externalId == "edition:53686" && it.editionId != null })
-        assertTrue(references.any { it.externalId == "series:204782" })
         val series = db.seriesDao().getAll()
         assertEquals(1, series.size)
         assertEquals("Страж", series.single().name)
+        assertEquals(ExternalProvider.FANTLAB, series.single().provider)
+        assertEquals("series:204782", series.single().externalId)
         assertEquals(1, db.seriesWorkDao().getForWork(workId).size)
     }
 
@@ -228,7 +267,7 @@ class CatalogueImportTest : DatabaseTestBase() {
             db, db.workDao(), db.authorDao(), db.workAuthorDao(), db.coverDao(),
             CoverStorage(ApplicationProvider.getApplicationContext()), time,
         )
-        val repository = repository(FakeWorkRepository(persistence))
+        val repository = repository(FakeWorkRepository(persistence, db))
 
         val first = repository.importBook(fantLabBook)
         val second = repository.importBook(fantLabBook)
@@ -241,12 +280,167 @@ class CatalogueImportTest : DatabaseTestBase() {
     }
 
     @Test
+    fun `different fantlab work ids with the same isbn stay separate`() = runBlocking {
+        val persistence = WorkPersistence(
+            db, db.workDao(), db.authorDao(), db.workAuthorDao(), db.coverDao(),
+            CoverStorage(ApplicationProvider.getApplicationContext()), time,
+        )
+        val repository = repository(FakeWorkRepository(persistence, db))
+        val first = fantLabBook.copy(
+            externalId = "work:1",
+            title = "Книга А",
+            sources = listOf(CatalogueSource(ExternalProvider.FANTLAB, "work:1")),
+        )
+        val second = fantLabBook.copy(
+            externalId = "work:2",
+            title = "Книга Б",
+            sources = listOf(CatalogueSource(ExternalProvider.FANTLAB, "work:2")),
+        )
+
+        val firstId = repository.importBook(first)
+        val secondId = repository.importBook(second)
+
+        assertTrue(firstId != secondId)
+        assertEquals(2, db.workDao().getAll().size)
+        val references = db.externalReferenceDao().getAll()
+        assertTrue(references.any { it.externalId == "work:1" && it.workId == firstId })
+        assertTrue(references.any { it.externalId == "work:2" && it.workId == secondId })
+    }
+
+    @Test
+    fun `same fantlab work id reopens existing work`() = runBlocking {
+        val persistence = WorkPersistence(
+            db, db.workDao(), db.authorDao(), db.workAuthorDao(), db.coverDao(),
+            CoverStorage(ApplicationProvider.getApplicationContext()), time,
+        )
+        val repository = repository(FakeWorkRepository(persistence, db))
+
+        val first = repository.importBook(fantLabBook)
+        val second = repository.importBook(fantLabBook.copy(title = "Страж. Другое название"))
+
+        assertEquals(first, second)
+        assertEquals(1, db.workDao().getAll().size)
+        assertEquals("Страж", db.workDao().getById(first)?.title)
+    }
+
+    @Test
+    fun `same isbn and title with different authors stay separate`() = runBlocking {
+        val persistence = WorkPersistence(
+            db, db.workDao(), db.authorDao(), db.workAuthorDao(), db.coverDao(),
+            CoverStorage(ApplicationProvider.getApplicationContext()), time,
+        )
+        val repository = repository(FakeWorkRepository(persistence, db))
+        val first = fantLabBook.copy(
+            externalId = "work:1",
+            authors = listOf("Автор Один"),
+            sources = listOf(CatalogueSource(ExternalProvider.FANTLAB, "work:1")),
+        )
+        val second = fantLabBook.copy(
+            externalId = "work:2",
+            authors = listOf("Автор Два"),
+            sources = listOf(CatalogueSource(ExternalProvider.FANTLAB, "work:2")),
+        )
+
+        val firstId = repository.importBook(first)
+        val secondId = repository.importBook(second)
+
+        assertTrue(firstId != secondId)
+        assertEquals(2, db.workDao().getAll().size)
+    }
+
+    @Test
+    fun `alternative title finds an existing work`() = runBlocking {
+        val persistence = WorkPersistence(
+            db, db.workDao(), db.authorDao(), db.workAuthorDao(), db.coverDao(),
+            CoverStorage(ApplicationProvider.getApplicationContext()), time,
+        )
+        val repository = repository(FakeWorkRepository(persistence, db))
+        val first = fantLabBook.copy(
+            externalId = "work:18",
+            title = "Девять принцев Амбера",
+            altTitles = listOf("Nine Princes in Amber"),
+            isbn13 = null,
+            editions = emptyList(),
+            sources = listOf(CatalogueSource(ExternalProvider.FANTLAB, "work:18")),
+        )
+        val second = fantLabBook.copy(
+            externalId = "work:99",
+            title = "Nine Princes in Amber",
+            altTitles = listOf("Девять принцев Амбера"),
+            isbn13 = null,
+            editions = emptyList(),
+            sources = listOf(CatalogueSource(ExternalProvider.FANTLAB, "work:99")),
+        )
+
+        val firstId = repository.importBook(first)
+        val secondId = repository.importBook(second)
+
+        assertEquals(firstId, secondId)
+        assertEquals(1, db.workDao().getAll().size)
+    }
+
+    @Test
+    fun `two works of one cycle share one series without duplicate series`() = runBlocking {
+        val persistence = WorkPersistence(
+            db, db.workDao(), db.authorDao(), db.workAuthorDao(), db.coverDao(),
+            CoverStorage(ApplicationProvider.getApplicationContext()), time,
+        )
+        val repository = repository(FakeWorkRepository(persistence, db))
+        val link = CatalogueSeriesLink(ExternalProvider.FANTLAB, "series:72", "Хроники Амбера")
+        val nine = fantLabBook.copy(
+            externalId = "work:18",
+            title = "Девять принцев Амбера",
+            isbn13 = null,
+            editions = emptyList(),
+            sources = listOf(CatalogueSource(ExternalProvider.FANTLAB, "work:18")),
+            seriesLinks = listOf(link),
+        )
+        val guns = fantLabBook.copy(
+            externalId = "work:22",
+            title = "Ружья Авалона",
+            isbn13 = null,
+            editions = emptyList(),
+            sources = listOf(CatalogueSource(ExternalProvider.FANTLAB, "work:22")),
+            seriesLinks = listOf(link),
+        )
+
+        val nineId = repository.importBook(nine)
+        val gunsId = repository.importBook(guns)
+
+        assertTrue(nineId != gunsId)
+        assertEquals(1, db.seriesDao().getAll().size)
+        assertEquals(2, db.seriesWorkDao().getForSeries(db.seriesDao().getAll().single().id).size)
+    }
+
+    @Test
+    fun `import schedules cycle composition synchronization`() = runBlocking {
+        val persistence = WorkPersistence(
+            db, db.workDao(), db.authorDao(), db.workAuthorDao(), db.coverDao(),
+            CoverStorage(ApplicationProvider.getApplicationContext()), time,
+        )
+        val scheduled = mutableListOf<Pair<String, Int>>()
+        val repository = repository(
+            FakeWorkRepository(persistence, db),
+            object : SeriesSyncScheduler {
+                override fun schedule(seriesId: String, cycleId: Int) {
+                    scheduled += seriesId to cycleId
+                }
+            },
+        )
+
+        repository.importBook(fantLabBook)
+
+        assertTrue(scheduled.any { it.second == 204782 })
+        assertTrue(db.seriesDao().getAll().any { it.externalId == "series:204782" })
+    }
+
+    @Test
     fun `fantlab import merges into existing open library work by isbn and adds editions`() = runBlocking {
         val persistence = WorkPersistence(
             db, db.workDao(), db.authorDao(), db.workAuthorDao(), db.coverDao(),
             CoverStorage(ApplicationProvider.getApplicationContext()), time,
         )
-        val repository = repository(FakeWorkRepository(persistence))
+        val repository = repository(FakeWorkRepository(persistence, db))
 
         val openLibrary = catalogueBook.copy(
             isbn13 = "9785992205916",

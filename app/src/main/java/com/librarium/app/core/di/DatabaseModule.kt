@@ -46,6 +46,8 @@ object DatabaseModule {
     @Provides fun externalReferenceDao(db: LibrariumDatabase): ExternalReferenceDao = db.externalReferenceDao()
     @Provides fun seriesDao(db: LibrariumDatabase): SeriesDao = db.seriesDao()
     @Provides fun seriesWorkDao(db: LibrariumDatabase): SeriesWorkDao = db.seriesWorkDao()
+    @Provides fun seriesCatalogueItemDao(db: LibrariumDatabase): com.librarium.app.data.local.dao.SeriesCatalogueItemDao =
+        db.seriesCatalogueItemDao()
     @Provides fun collectionDao(db: LibrariumDatabase): CollectionDao = db.collectionDao()
     @Provides fun collectionItemDao(db: LibrariumDatabase): CollectionItemDao = db.collectionItemDao()
     @Provides fun readingRecordDao(db: LibrariumDatabase): ReadingRecordDao = db.readingRecordDao()
