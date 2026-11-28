@@ -17,17 +17,18 @@ resilient catalogue search and ZIP backup. Builds, unit tests and lint pass on 2
 - Series and collection screens with ordering, membership, completion marking and progress.
 - Statistics with distinct unique-work and completed-record metrics, monthly charts, authors,
   formats and group summaries.
-- Catalogue search: Open Library primary, Wikidata (via Wikipedia Search API) supplemental,
-  Google Books best effort. Per-provider statuses, independent timeouts, cancellation, partial
-  results, retry, debounce, next-page loading, conservative dedupe, seven-day Room cache and
-  offline cached results. No keys or scraping.
-- Catalogue import creates Work + Edition + ExternalReference rows transactionally; repeated ISBN
-  imports do not duplicate data.
+- Catalogue search: FantLab primary for Russian-language works/editions, Open Library broad
+  international source, Wikidata supplemental, Google Books best effort. FantLab cycles are expanded
+  into separate Works with Series/SeriesWork; Russian editions with ISBNs are imported; per-provider
+  statuses, independent timeouts, cancellation, partial results, retry, debounce, next-page loading,
+  conservative merging, seven-day Room cache and offline cached results. No keys or scraping.
+- Catalogue import creates Work + all available Editions + ExternalReference rows + optional Series
+  link transactionally; repeated imports do not duplicate data.
 - Work type selector is a real button-backed menu; all requested types are supported, saved in
   Room, editable later, with safe fallback for unknown legacy values.
 - Versioned ZIP backup export/import with checksum validation, merge/remap and full restore.
 - JVM unit tests (rules, statistics, filtering, Room, timer, backup, providers, coordinator, cache,
-  migration, work-type persistence and selector UI) — 86 tests, 0 failures.
+  migration, work-type persistence and selector UI) — 102 tests, 0 failures.
 
 ## Known limitations
 
@@ -35,9 +36,14 @@ resilient catalogue search and ZIP backup. Builds, unit tests and lint pass on 2
   shown as `RATE_LIMITED`; Open Library/Wikidata continue to work. No key was added.
 - Wikidata has no cover images; Open Library/Wikidata often lack ISBN for Russian records. Empty
   fields stay empty and can be completed in the editor.
-- Some modern Russian books are absent from all keyless sources. Control query «Страж» А. Пехова
-  returned no results from Open Library/Wikidata; manual creation remains available. See
-  `docs/CATALOGUE_RESEARCH.md`.
+- Some modern Russian books are still absent from keyless sources; manual creation remains available.
+  FantLab closes the main control gaps (including «Страж» А. Пехова), but coverage is not universal.
+  See `docs/CATALOGUE_RESEARCH.md` and `docs/FANTLAB_RESEARCH.md`.
+- FantLab cycles: editions are fetched for the first two child novels only to limit API requests;
+  other children import as Work without Edition and can be searched individually.
+- FantLab `originalTitle` is shown and used for merging, but is not persisted as a separate Work
+  column in the current schema.
+- FantLab API is v0.9 test mode; no numeric rate limit is documented, so requests are bounded.
 - No Compose instrumentation tests on a physical device and no device run: no device/emulator was
   connected. Provider checks were real HTTP checks from the development PC plus MockWebServer tests.
 - A manual session's duration can be edited, but not its date (delete and re-add to change date).

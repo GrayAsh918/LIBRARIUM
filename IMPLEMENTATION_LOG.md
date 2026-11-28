@@ -224,3 +224,67 @@ from all keyless sources. Raw output: `app/build/audit/live-results.txt` (genera
 - Some modern Russian books are missing from keyless sources; manual add stays first-class.
 - No device verification; no Compose instrumentation suite.
 
+
+## 2026-11-28 — FantLab integration (Russian catalogue priority)
+
+### Official API research
+
+- Repository: <https://github.com/FantLab/FantLab-API>. Base URL: `https://api.fantlab.ru`,
+  version v0.9 test mode.
+- Public read/search endpoints need **no API key and no OAuth**. `/login` + `X-Session` are for
+  user actions only and were not used.
+- Used endpoints: `GET /search-works?q=...&page=...&onlymatches=0` and
+  `GET /work/{id}/extended`.
+- Editions come from `editions_blocks` (`edition_id`, `isbn`, `publisher`, `year`, `pages`,
+  `lang_code`); work images from `image`/`image_preview`. No separate edition calls were made.
+- No numeric rate limit is documented; the client is bounded to one search + up to 4 extended
+  cards, and 2 child cards for a cycle. Results use the existing seven-day cache.
+- Detailed evidence and the complete control-query table: `docs/FANTLAB_RESEARCH.md`.
+
+### Control results
+
+- «Страж» А. Пехова: found (id 197819), 7 editions, 6 Russian, 5 with ISBN, cover HTTP 200.
+- «Хроники Амбера»: cycle id 72, 224 editions, 156 Russian, 121 with ISBN; expanded to separate
+  novels with Series/SeriesWork.
+- «Девять принцев Амбера», «Лабиринт отражений», «Понедельник начинается в субботу»,
+  «Пикник на обочине», «Трудно быть богом», «Мастер и Маргарита»: found with Russian editions.
+- Dune, The Stand, The Name of the Wind, The Lord of the Rings, The Left Hand of Darkness:
+  found with Russian titles/editions.
+
+### Changes
+
+- `FantLabProvider`: independent provider, HTTP mapping, bounded extended-card loading, cycle
+  expansion, Russian/English work-type mapping, optional fields tolerated, image URL normalization.
+- FantLab DTOs/mapper: handle numeric-or-string IDs, `parents.cycles` array-of-array shape,
+  bb/HTML cleanup, ISBN normalization (hyphenated multi-ISBN strings), type filtering.
+- `CatalogueBook` extended with `originalTitle`, `altTitles`, `workType`, `editions`,
+  `seriesTitle`, `seriesExternalId`, `seriesPosition`; editions have their own model.
+- Deduplication now merges different ISBNs of the same Work into one card and preserves every
+  edition; different authors/titles/years are not merged. Russian title wins when titles are
+  otherwise equal.
+- Import creates Work + all available Editions + ExternalReference rows for work and edition IDs,
+  plus Series/SeriesWork for FantLab parent cycles; repeated imports are idempotent. Existing Works
+  from Open Library are reused by ISBN or title/original-title matching.
+- UI shows original title, work type, series and edition count; FantLab status/provider label added.
+  Provider order: FantLab, Open Library, Wikidata, Google Books.
+- No Room schema change was needed; `CatalogueCache` payload is backward-compatible because new
+  fields have defaults.
+
+### Verification observed
+
+- `.\gradlew.bat cleanTestDebugUnitTest testDebugUnitTest` — BUILD SUCCESSFUL, 102 tests,
+  0 failures (21 suites).
+- `.\gradlew.bat lintDebug` — BUILD SUCCESSFUL, 0 errors (94 warnings).
+- `.\gradlew.bat assembleDebug` — BUILD SUCCESSFUL.
+- Real HTTP checks were run with the Kotlin provider; no device/emulator was connected, so
+  on-device and instrumentation checks were not run. This is not claimed as a device pass.
+
+### Remaining limitations
+
+- FantLab v0.9 may change response fields.
+- Cycle child editions are fetched only for the first two novels to limit requests; other child
+  Works import without Edition and can be searched individually.
+- Original title is displayed/used for merging but not persisted as a separate Work column.
+- FantLab does not always provide a work cover; placeholder is used.
+- Google Books keyless remains HTTP 429 on the tested network.
+
