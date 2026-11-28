@@ -155,5 +155,9 @@ Instrumentation/UI tests are not included yet; no device/emulator was started in
   - Editing the date of an existing manual session (duration only today).
   - Series/collection covers on library cards.
   - Optional DataStore-persisted grid/list preference (currently screen state).
+  - Domain “use case” wrapper classes are not introduced: ViewModels depend on repository
+    interfaces, and all business rules live in pure `domain` objects (ReadingRules, TimerRules,
+    LibraryStatisticsCalculator, LibraryFiltering). This keeps the graph small; add wrappers only
+    when a real orchestration need appears.
   - KSP/Room must be re-run after schema changes; add explicit migrations when version 2 appears.
 
