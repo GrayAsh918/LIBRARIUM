@@ -130,13 +130,6 @@ class FantLabProvider(
             .filter { it.hasChildren.intValue() != 1 }
             .filter { (it.deep.intValue() ?: 1) <= MAX_CYCLE_DEPTH }
             .distinctBy { it.workId.intValue() }
-            .sortedWith(
-                compareBy(
-                    { it.workYear.intValue() ?: Int.MAX_VALUE },
-                    { it.workName.orEmpty() },
-                ),
-            )
-            .take(MAX_CYCLE_CHILDREN)
         val result = mutableListOf<CatalogueBook>()
         children.forEachIndexed { index, child ->
             val childId = child.workId.intValue() ?: return@forEachIndexed
@@ -263,7 +256,8 @@ class FantLabProvider(
                     null
                 }
             }
-            val complete = items.isNotEmpty() && mini.success && items.all { it.status == SeriesCatalogueStatus.AVAILABLE }
+            val complete = items.size == ordered.size && items.isNotEmpty() &&
+                mini.success && items.all { it.status == SeriesCatalogueStatus.AVAILABLE }
             FantLabCycleResult(
                 cycleId = cycleId,
                 title = FantLabMapper.clean(cycle.workName),
@@ -314,7 +308,7 @@ class FantLabProvider(
                 ?: child.workYear.intValue()?.takeIf { it > 0 },
             description = FantLabMapper.clean(card?.description)
                 ?: FantLabMapper.clean(child.description),
-            coverUrl = FantLabMapper.imageUrl(card?.imagePreview ?: card?.image),
+            coverUrl = FantLabMapper.imageUrl(card?.image ?: card?.imagePreview),
             status = if (card == null) SeriesCatalogueStatus.INCOMPLETE else SeriesCatalogueStatus.AVAILABLE,
         )
     }
@@ -367,7 +361,6 @@ class FantLabProvider(
         const val USER_AGENT = "LIBRARIUM/0.3 (Android book catalogue; FantLab API)"
         const val PAGE_SIZE = 25
         const val MAX_WORKS = 4
-        const val MAX_CYCLE_CHILDREN = 8
         const val MAX_CHILD_EXTENDED = 2
         const val MAX_CYCLE_DEPTH = 3
     }

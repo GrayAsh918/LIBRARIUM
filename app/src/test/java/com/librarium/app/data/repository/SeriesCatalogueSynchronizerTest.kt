@@ -201,6 +201,30 @@ class SeriesCatalogueSynchronizerTest : DatabaseTestBase() {
     }
 
     @Test
+    fun `sync preserves custom order and does not restore a removed item`() = runBlocking {
+        val seriesId = createSeries()
+        val source = FakeSource(
+            result(listOf(item(18, "Девять принцев", 1), item(22, "Ружья Авалона", 2))),
+        )
+        synchronizer(source).sync(seriesId, 72)
+
+        val initial = db.seriesCatalogueItemDao().getForSeries(seriesId)
+        val removed = initial.first { it.externalId == "work:18" }
+        val kept = initial.first { it.externalId == "work:22" }
+        db.seriesCatalogueItemDao().upsert(
+            removed.copy(status = SeriesCatalogueStatus.MISSING, position = 9.0),
+        )
+        db.seriesCatalogueItemDao().upsert(kept.copy(position = 5.0))
+
+        synchronizer(source).sync(seriesId, 72)
+
+        val after = db.seriesCatalogueItemDao().getForSeries(seriesId)
+        assertEquals(SeriesCatalogueStatus.MISSING, after.first { it.id == removed.id }.status)
+        assertEquals(9.0, after.first { it.id == removed.id }.position)
+        assertEquals(5.0, after.first { it.id == kept.id }.position)
+    }
+
+    @Test
     fun `cancellation is propagated`() = runBlocking {
         val seriesId = createSeries()
         val source = object : SeriesCatalogueSource {

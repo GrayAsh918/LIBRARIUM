@@ -40,6 +40,7 @@ fun GroupDetailScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
     var selectedItem by remember { mutableStateOf<GroupCatalogueItemUi?>(null) }
+    var editingComposition by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -143,9 +144,14 @@ fun GroupDetailScreen(
                 syncStatus = state.syncStatus,
                 lastSyncedAt = state.lastSyncedAt,
                 hasExternalCatalogue = state.hasExternalCatalogue,
+                editing = editingComposition,
+                onToggleEditing = { editingComposition = !editingComposition },
                 onRefresh = viewModel::refreshCatalogue,
                 onOpenWork = onOpenWork,
                 onSelectItem = { selectedItem = it },
+                onMoveItem = viewModel::moveCatalogueItem,
+                onRemoveItem = viewModel::removeCatalogueItem,
+                onAddWork = { showPicker = true },
             )
         } else {
             GroupMembersSection(
@@ -167,7 +173,7 @@ fun GroupDetailScreen(
             emptyMessage = stringResource(R.string.work_picker_empty),
             onDismiss = { showPicker = false },
             onPick = { workId ->
-                viewModel.addWork(workId)
+                if (useCatalogue) viewModel.addCatalogueWork(workId) else viewModel.addWork(workId)
                 showPicker = false
             },
         )

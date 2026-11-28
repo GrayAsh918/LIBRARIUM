@@ -88,6 +88,70 @@ class FantLabProviderCycleTest {
     }
 
     @Test
+    fun `cycle keeps all children in source order beyond the old eight-item limit`() =
+        kotlinx.coroutines.runBlocking {
+            server.enqueue(
+                response(
+                    """{"total":1,"matches":[{"work_id":72,"rusname":"Цикл","name":"Cycle","year":1970,"name_show_im":"цикл"}]}""",
+                ),
+            )
+            val children = (0 until 10).joinToString(",") { index ->
+                child(201 + index, "Книга ${index + 1}", "Book ${index + 1}", 2010 - index)
+            }
+            server.enqueue(
+                response(
+                    """{"work_id":72,"work_name":"Цикл","work_type_name":"cycle","has_children":1,"children":[$children]}""",
+                ),
+            )
+            server.enqueue(response(child(201, "Книга 1", "Book 1", 2010)))
+            server.enqueue(response(child(202, "Книга 2", "Book 2", 2009)))
+
+            val books = provider.search("Цикл", 0).books
+
+            assertEquals(10, books.size)
+            assertEquals((1..10).map { "Книга $it" }, books.map { it.title })
+        }
+
+    @Test
+    fun `cycle is partial when a mini card is missing`() = kotlinx.coroutines.runBlocking {
+        server.enqueue(
+            response(
+                """{"work_id":72,"work_name":"Цикл","work_type_name":"cycle","has_children":1,
+                "children":[${child(201, "Книга 1", "Book 1", 2010)},${child(202, "Книга 2", "Book 2", 2009)}]}""",
+            ),
+        )
+        server.enqueue(
+            response("""{"works":[{"id":201,"name":"Книга 1"}]}"""),
+        )
+
+        val result = requireNotNull(provider.fetchCycle(72))
+
+        assertEquals(2, result.items.size)
+        assertEquals(false, result.complete)
+    }
+
+    @Test
+    fun `cycle prefers the full cover over its preview`() = kotlinx.coroutines.runBlocking {
+        server.enqueue(
+            response(
+                """{"work_id":72,"work_name":"Цикл","work_type_name":"cycle","has_children":1,
+                "children":[${child(201, "Книга 1", "Book 1", 2010)}]}""",
+            ),
+        )
+        server.enqueue(
+            response(
+                """{"works":[{"id":201,"name":"Книга 1",
+                "image":"/images/editions/big/999",
+                "image_preview":"/images/editions/small/999"}]}""",
+            ),
+        )
+
+        val item = requireNotNull(provider.fetchCycle(72)).items.single()
+
+        assertEquals("https://fantlab.ru/images/editions/big/999", item.coverUrl)
+    }
+
+    @Test
     fun `original title is preserved for an English work`() = kotlinx.coroutines.runBlocking {
         server.enqueue(
             response(

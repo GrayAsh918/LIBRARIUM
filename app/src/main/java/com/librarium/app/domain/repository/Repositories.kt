@@ -42,6 +42,9 @@ interface SeriesRepository {
     suspend fun reorder(seriesId: String, orderedWorkIds: List<String>)
     suspend fun refreshCatalogue(seriesId: String)
     suspend fun importCatalogueItem(seriesId: String, itemId: String): String
+    suspend fun addCatalogueWork(seriesId: String, workId: String)
+    suspend fun removeCatalogueItem(seriesId: String, itemId: String)
+    suspend fun reorderCatalogue(seriesId: String, orderedItemIds: List<String>)
 }
 
 interface CollectionRepository {

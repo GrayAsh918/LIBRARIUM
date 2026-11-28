@@ -11,10 +11,9 @@ internal fun SeriesDetails.toGroupUi(storage: CoverStorage): GroupDetailUi = Gro
     title = series.name,
     description = series.description,
     coverPath = storage.absolutePath(
-        cover?.thumbnailRelativePath ?: cover?.relativePath
-            ?: catalogueItems.firstOrNull { it.cover != null }?.cover?.let {
-                it.thumbnailRelativePath ?: it.relativePath
-            },
+        catalogueItems.firstOrNull()?.cover?.let {
+            it.thumbnailRelativePath ?: it.relativePath
+        },
     ),
     completedWorks = completedWorks,
     totalWorks = totalWorks,

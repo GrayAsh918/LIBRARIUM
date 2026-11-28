@@ -108,6 +108,9 @@ interface SeriesCatalogueItemDao {
     @Upsert
     suspend fun upsertAll(entities: List<SeriesCatalogueItemEntity>)
 
+    @Query("DELETE FROM series_catalogue_items WHERE id = :id")
+    suspend fun deleteById(id: String)
+
     @Query("DELETE FROM series_catalogue_items WHERE seriesId = :seriesId")
     suspend fun deleteForSeries(seriesId: String)
 

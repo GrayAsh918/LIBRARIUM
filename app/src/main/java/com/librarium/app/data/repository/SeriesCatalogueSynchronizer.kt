@@ -15,6 +15,7 @@ import com.librarium.app.data.local.entity.SeriesWorkEntity
 import com.librarium.app.data.mapper.toEntity
 import com.librarium.app.data.remote.SeriesCatalogueSource
 import com.librarium.app.domain.model.ExternalProvider
+import com.librarium.app.domain.model.SeriesCatalogueStatus
 import com.librarium.app.domain.model.SeriesSyncStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -93,11 +94,25 @@ class SeriesCatalogueSynchronizer @Inject constructor(
 
         val savedItems = mutableListOf<SeriesCatalogueItemEntity>()
         db.withTransaction {
+            var nextPosition = (
+                catalogueItemDao.getForSeries(seriesId)
+                    .filter { it.status != SeriesCatalogueStatus.MISSING }
+                    .mapNotNull { it.position }.maxOrNull() ?: 0.0
+                ) + 1.0
             result.items.forEach { item ->
                 val existing = catalogueItemDao.find(seriesId, ExternalProvider.FANTLAB, item.externalId)
+                // MISSING is a user-removed tombstone: FantLab must not bring the book back.
+                if (existing?.status == SeriesCatalogueStatus.MISSING) return@forEach
                 val referencedWorkId = externalReferenceDao.find(ExternalProvider.FANTLAB, item.externalId)
                     ?.workId
                     ?.takeIf { workId -> workDao.getById(workId) != null }
+                val manualItemForWork = referencedWorkId?.let { workId ->
+                    catalogueItemDao.getForWork(workId).firstOrNull {
+                        it.seriesId == seriesId && it.provider != ExternalProvider.FANTLAB &&
+                            it.status != SeriesCatalogueStatus.MISSING
+                    }
+                }
+                if (manualItemForWork != null) return@forEach
                 val workId = existing?.workId ?: referencedWorkId
                 val entity = SeriesCatalogueItemEntity(
                     id = existing?.id ?: UUID.randomUUID().toString(),
@@ -108,8 +123,8 @@ class SeriesCatalogueSynchronizer @Inject constructor(
                     originalTitle = item.originalTitle,
                     altTitles = encodeAltTitles(item.altTitles),
                     authors = item.authors,
-                    position = item.position.toDouble(),
-                    positionLabel = item.position.toString(),
+                    position = existing?.position ?: nextPosition.also { nextPosition += 1.0 },
+                    positionLabel = existing?.positionLabel ?: item.position.toString(),
                     year = item.year,
                     description = item.description,
                     imageUrl = item.coverUrl,

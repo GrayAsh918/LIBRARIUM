@@ -34,6 +34,7 @@ import com.librarium.app.domain.repository.CatalogueRepository
 import com.librarium.app.domain.repository.SeriesRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -79,12 +80,16 @@ class SeriesRepositoryImpl @Inject constructor(
         }
 
         val catalogue = groupings.seriesCatalogueItems
-            .filter { it.seriesId == seriesId }
+            .filter { it.seriesId == seriesId && it.status != SeriesCatalogueStatus.MISSING }
             .sortedWith(compareBy({ it.position ?: Double.MAX_VALUE }, { it.title }))
             .mapNotNull { item -> item.toDomainItem(core, reading, coversById, worksById) }
         val represented = catalogue.mapNotNull { it.workId }.toSet()
+        val hiddenWorkIds = groupings.seriesCatalogueItems
+            .filter { it.seriesId == seriesId && it.status == SeriesCatalogueStatus.MISSING }
+            .mapNotNull { it.workId }
+            .toSet()
         val synthetic = links
-            .filter { it.workId !in represented }
+            .filter { it.workId !in represented && it.workId !in hiddenWorkIds }
             .mapNotNull { link ->
                 val work = worksById[link.workId] ?: return@mapNotNull null
                 syntheticItem(work, core, reading, coversById, link)
@@ -303,8 +308,125 @@ class SeriesRepositoryImpl @Inject constructor(
         synchronizer.schedule(seriesId, cycleId)
     }
 
+    override suspend fun addCatalogueWork(seriesId: String, workId: String) {
+        seriesDao.getById(seriesId) ?: throw DomainException(DomainError.GROUP_NOT_FOUND)
+        val core = dataStore.core.first()
+        val work = core.works.firstOrNull { it.id == workId }
+            ?: throw DomainException(DomainError.WORK_NOT_FOUND)
+        val now = time.nowEpochMs()
+        db.withTransaction {
+            val items = catalogueItemDao.getForSeries(seriesId)
+            val visible = items.filter { it.status != SeriesCatalogueStatus.MISSING }
+            val existing = items.firstOrNull { it.workId == workId }
+            val nextPosition = (visible.mapNotNull { it.position }.maxOrNull() ?: 0.0) + 1.0
+            if (existing != null) {
+                if (existing.status != SeriesCatalogueStatus.MISSING) {
+                    throw DomainException(DomainError.DUPLICATE_MEMBERSHIP)
+                }
+                catalogueItemDao.upsert(
+                    existing.copy(
+                        title = work.title,
+                        authors = authorNames(work.id, core),
+                        year = work.publicationYear,
+                        description = work.description,
+                        coverId = work.coverId,
+                        status = SeriesCatalogueStatus.AVAILABLE,
+                        position = nextPosition,
+                        positionLabel = nextPosition.toInt().toString(),
+                        lastUpdatedAt = now,
+                        lastAttemptAt = now,
+                    ),
+                )
+            } else {
+                catalogueItemDao.upsert(
+                    SeriesCatalogueItemEntity(
+                        id = UUID.randomUUID().toString(),
+                        seriesId = seriesId,
+                        provider = ExternalProvider.OTHER,
+                        externalId = "local:$workId",
+                        title = work.title,
+                        authors = authorNames(work.id, core),
+                        position = nextPosition,
+                        positionLabel = nextPosition.toInt().toString(),
+                        year = work.publicationYear,
+                        description = work.description,
+                        coverId = work.coverId,
+                        workId = workId,
+                        status = SeriesCatalogueStatus.AVAILABLE,
+                        lastUpdatedAt = now,
+                        lastAttemptAt = now,
+                    ),
+                )
+            }
+            if (seriesWorkDao.getForWork(workId).none { it.seriesId == seriesId }) {
+                seriesWorkDao.upsert(
+                    SeriesWorkEntity(
+                        seriesId = seriesId,
+                        workId = workId,
+                        position = nextPosition,
+                        positionLabel = nextPosition.toInt().toString(),
+                        addedAt = now,
+                    ),
+                )
+            }
+        }
+    }
+
+    override suspend fun removeCatalogueItem(seriesId: String, itemId: String) {
+        val now = time.nowEpochMs()
+        db.withTransaction {
+            val item = catalogueItemDao.getById(itemId)
+                ?: throw DomainException(DomainError.GROUP_NOT_FOUND)
+            if (item.seriesId != seriesId) throw DomainException(DomainError.GROUP_NOT_FOUND)
+            if (item.provider == ExternalProvider.FANTLAB) {
+                catalogueItemDao.upsert(
+                    item.copy(status = SeriesCatalogueStatus.MISSING, lastUpdatedAt = now),
+                )
+            } else {
+                catalogueItemDao.deleteById(item.id)
+            }
+            item.workId?.let { workId ->
+                val stillRepresented = catalogueItemDao.getForSeries(seriesId).any {
+                    it.workId == workId && it.status != SeriesCatalogueStatus.MISSING
+                }
+                if (!stillRepresented) seriesWorkDao.deleteMember(seriesId, workId)
+            }
+            catalogueItemDao.getForSeries(seriesId)
+                .filter { it.status != SeriesCatalogueStatus.MISSING }
+                .sortedBy { it.position ?: Double.MAX_VALUE }
+                .forEachIndexed { index, visible ->
+                    val position = (index + 1).toDouble()
+                    if (visible.position != position) {
+                        catalogueItemDao.upsert(
+                            visible.copy(position = position, positionLabel = (index + 1).toString()),
+                        )
+                    }
+                }
+        }
+    }
+
+    override suspend fun reorderCatalogue(seriesId: String, orderedItemIds: List<String>) {
+        val now = time.nowEpochMs()
+        db.withTransaction {
+            val items = catalogueItemDao.getForSeries(seriesId).associateBy { it.id }
+            orderedItemIds.forEachIndexed { index, itemId ->
+                val item = items[itemId] ?: return@forEachIndexed
+                if (item.status == SeriesCatalogueStatus.MISSING) return@forEachIndexed
+                val position = (index + 1).toDouble()
+                catalogueItemDao.upsert(
+                    item.copy(
+                        position = position,
+                        positionLabel = (index + 1).toString(),
+                        lastUpdatedAt = now,
+                    ),
+                )
+            }
+        }
+    }
+
     override suspend fun importCatalogueItem(seriesId: String, itemId: String): String {
         val item = catalogueItemDao.getById(itemId) ?: throw DomainException(DomainError.GROUP_NOT_FOUND)
+        if (item.seriesId != seriesId) throw DomainException(DomainError.GROUP_NOT_FOUND)
         item.workId?.let { return it }
         val book = CatalogueBook(
             provider = ExternalProvider.FANTLAB,

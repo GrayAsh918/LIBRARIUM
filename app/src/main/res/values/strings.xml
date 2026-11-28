@@ -186,6 +186,7 @@
     <string name="group_members">Состав</string>
     <string name="group_no_members">Состав пока пуст.</string>
     <string name="group_refresh_composition">Обновить состав</string>
+    <string name="group_edit_composition">Изменить состав</string>
     <string name="group_sync_not_loaded">Состав цикла ещё не загружен.</string>
     <string name="group_sync_loading">Загружаю состав цикла…</string>
     <string name="group_sync_complete">Состав цикла загружен.</string>

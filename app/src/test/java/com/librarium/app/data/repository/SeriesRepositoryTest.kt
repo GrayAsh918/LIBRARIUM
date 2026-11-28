@@ -12,6 +12,8 @@ import com.librarium.app.data.remote.FantLabCycleResult
 import com.librarium.app.data.remote.SeriesCatalogueSource
 import com.librarium.app.domain.catalogue.CatalogueSearchSnapshot
 import com.librarium.app.domain.model.CatalogueBook
+import com.librarium.app.domain.model.DomainError
+import com.librarium.app.domain.model.DomainException
 import com.librarium.app.domain.model.ExternalProvider
 import com.librarium.app.domain.model.SeriesCatalogueStatus
 import com.librarium.app.domain.model.WorkType
@@ -199,6 +201,42 @@ class SeriesRepositoryTest : DatabaseTestBase() {
     }
 
     @Test
+    fun `manual catalogue work can be added and removed without deleting the library work`() = runBlocking {
+        db.seriesDao().upsert(SeriesEntity("s1", "Цикл", null, null, 1, 1))
+        db.workDao().upsert(work("w1", "Книга"))
+        val repository = repository()
+
+        repository.addCatalogueWork("s1", "w1")
+        val added = requireNotNull(repository.observeDetails("s1").first())
+        val item = added.catalogueItems.single()
+        assertEquals("w1", item.workId)
+        assertEquals("s1", item.seriesId)
+
+        repository.removeCatalogueItem("s1", item.id)
+        val removed = requireNotNull(repository.observeDetails("s1").first())
+        assertTrue(removed.catalogueItems.isEmpty())
+        assertNotNull(db.workDao().getById("w1"))
+    }
+
+    @Test
+    fun `catalogue reorder survives repository recreation`() = runBlocking {
+        db.seriesDao().upsert(SeriesEntity("s1", "Цикл", null, null, 1, 1))
+        db.workDao().upsert(work("w1", "Первая"))
+        db.workDao().upsert(work("w2", "Вторая"))
+        val repository = repository()
+        repository.addCatalogueWork("s1", "w1")
+        repository.addCatalogueWork("s1", "w2")
+
+        val firstItems = requireNotNull(repository.observeDetails("s1").first()).catalogueItems
+        repository.reorderCatalogue("s1", firstItems.reversed().map { it.id })
+
+        val recreated = repository()
+        val reordered = requireNotNull(recreated.observeDetails("s1").first()).catalogueItems
+        assertEquals(listOf("Вторая", "Первая"), reordered.map { it.title })
+        assertEquals(listOf(1.0, 2.0), reordered.map { it.position })
+    }
+
+    @Test
     fun `existing series keeps working with synthetic local item`() = runBlocking {
         db.seriesDao().upsert(SeriesEntity("legacy", "Старый цикл", null, null, 1, 1))
         db.workDao().upsert(work("w1", "Книга"))
@@ -208,6 +246,30 @@ class SeriesRepositoryTest : DatabaseTestBase() {
         assertEquals(1, details.catalogueItems.size)
         assertEquals("local:legacy:w1", details.catalogueItems.single().id)
         assertNotNull(details.members.single().work)
+    }
+
+    @Test
+    fun `import rejects catalogue item that belongs to another series`() = runBlocking {
+        db.seriesDao().upsert(SeriesEntity("s1", "Цикл 1", null, null, 1, 1))
+        db.seriesDao().upsert(SeriesEntity("s2", "Цикл 2", null, null, 1, 1))
+        db.seriesCatalogueItemDao().upsert(
+            SeriesCatalogueItemEntity(
+                id = "i2", seriesId = "s2", provider = ExternalProvider.FANTLAB,
+                externalId = "work:22", title = "Ружья Авалона", authors = "Роджер Желязны",
+                status = SeriesCatalogueStatus.AVAILABLE, lastUpdatedAt = 1,
+            ),
+        )
+
+        var error: DomainError? = null
+        try {
+            repository().importCatalogueItem("s1", "i2")
+        } catch (exception: DomainException) {
+            error = exception.error
+        }
+
+        assertEquals(DomainError.GROUP_NOT_FOUND, error)
+        assertEquals(null, db.seriesCatalogueItemDao().getById("i2")?.workId)
+        assertEquals(0, db.workDao().getAll().size)
     }
 }
 

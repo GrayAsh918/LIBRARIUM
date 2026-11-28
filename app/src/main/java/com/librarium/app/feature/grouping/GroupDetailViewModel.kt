@@ -108,7 +108,10 @@ class GroupDetailViewModel @Inject constructor(
             details.copy(
                 loading = false,
                 availableWorks = library
-                    .filter { summary -> details.members.none { it.workId == summary.work.id } }
+                    .filter { summary ->
+                        details.members.none { it.workId == summary.work.id } &&
+                            details.catalogueItems.none { it.workId == summary.work.id }
+                    }
                     .map { it.work.id to it.work.title },
             )
         }
@@ -171,6 +174,24 @@ class GroupDetailViewModel @Inject constructor(
                 events.emit(GroupEvent.ShowError((exception as? DomainException)?.error ?: DomainError.IO_ERROR))
             }
         }
+    }
+
+    fun addCatalogueWork(workId: String) = runAction {
+        if (kind == GroupKind.SERIES) seriesRepository.addCatalogueWork(groupId, workId)
+    }
+
+    fun removeCatalogueItem(itemId: String) = runAction {
+        if (kind == GroupKind.SERIES) seriesRepository.removeCatalogueItem(groupId, itemId)
+    }
+
+    fun moveCatalogueItem(itemId: String, delta: Int) = runAction {
+        val ids = uiState.value.catalogueItems.map { it.id }.toMutableList()
+        val index = ids.indexOf(itemId)
+        val target = index + delta
+        if (index < 0 || target !in ids.indices) return@runAction
+        val moved = ids.removeAt(index)
+        ids.add(target, moved)
+        seriesRepository.reorderCatalogue(groupId, ids)
     }
 
     private fun runAction(block: suspend () -> Unit) {

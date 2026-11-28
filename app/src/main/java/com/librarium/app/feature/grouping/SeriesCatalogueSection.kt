@@ -7,8 +7,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,9 +38,14 @@ internal fun SeriesCatalogueSection(
     syncStatus: SeriesSyncStatus,
     lastSyncedAt: Long?,
     hasExternalCatalogue: Boolean,
+    editing: Boolean,
+    onToggleEditing: () -> Unit,
     onRefresh: () -> Unit,
     onOpenWork: (String) -> Unit,
     onSelectItem: (GroupCatalogueItemUi) -> Unit,
+    onMoveItem: (String, Int) -> Unit,
+    onRemoveItem: (String) -> Unit,
+    onAddWork: () -> Unit,
 ) {
     val colors = LocalLibrariumColors.current
     SectionHeader(
@@ -51,6 +63,16 @@ internal fun SeriesCatalogueSection(
             )
         }
         lastSyncedAt?.let { MetaText(stringResource(R.string.group_last_sync, formatDate(it))) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onToggleEditing) {
+                Text(stringResource(if (editing) R.string.action_done else R.string.group_edit_composition))
+            }
+            if (editing) {
+                TextButton(onClick = onAddWork) {
+                    Text(stringResource(R.string.group_add_work))
+                }
+            }
+        }
     }
     if (items.isEmpty()) {
         MetaText(
@@ -62,18 +84,35 @@ internal fun SeriesCatalogueSection(
         )
         return
     }
-    items.forEach { item ->
+    items.forEachIndexed { index, item ->
         SeriesCatalogueRow(
             item = item,
+            editing = editing,
+            canMoveUp = index > 0,
+            canMoveDown = index < items.lastIndex,
             onClick = {
-                if (item.workId != null) onOpenWork(item.workId) else onSelectItem(item)
+                if (!editing) {
+                    if (item.workId != null) onOpenWork(item.workId) else onSelectItem(item)
+                }
             },
+            onMoveUp = { onMoveItem(item.id, -1) },
+            onMoveDown = { onMoveItem(item.id, 1) },
+            onRemove = { onRemoveItem(item.id) },
         )
     }
 }
 
 @Composable
-private fun SeriesCatalogueRow(item: GroupCatalogueItemUi, onClick: () -> Unit) {
+private fun SeriesCatalogueRow(
+    item: GroupCatalogueItemUi,
+    editing: Boolean,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onClick: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onRemove: () -> Unit,
+) {
     val colors = LocalLibrariumColors.current
     Row(
         modifier = Modifier
@@ -107,6 +146,29 @@ private fun SeriesCatalogueRow(item: GroupCatalogueItemUi, onClick: () -> Unit) 
                 style = MaterialTheme.typography.bodySmall,
                 color = statusColor(item),
             )
+        }
+        if (editing) {
+            IconButton(onClick = onMoveUp, enabled = canMoveUp) {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowUp,
+                    contentDescription = stringResource(R.string.action_move_up),
+                    tint = if (canMoveUp) colors.inkSecondary else colors.divider,
+                )
+            }
+            IconButton(onClick = onMoveDown, enabled = canMoveDown) {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    contentDescription = stringResource(R.string.action_move_down),
+                    tint = if (canMoveDown) colors.inkSecondary else colors.divider,
+                )
+            }
+            IconButton(onClick = onRemove) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.action_remove),
+                    tint = colors.inkSecondary,
+                )
+            }
         }
     }
 }
