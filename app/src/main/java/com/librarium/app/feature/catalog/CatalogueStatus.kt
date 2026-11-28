@@ -22,6 +22,7 @@ fun providerLabel(provider: ExternalProvider): String = stringResource(
         ExternalProvider.OPEN_LIBRARY -> R.string.provider_open_library
         ExternalProvider.GOOGLE_BOOKS -> R.string.provider_google_books
         ExternalProvider.WIKIDATA -> R.string.provider_wikidata
+        ExternalProvider.FANTLAB -> R.string.provider_fantlab
         ExternalProvider.OTHER -> R.string.catalog_source_generic
     },
 )

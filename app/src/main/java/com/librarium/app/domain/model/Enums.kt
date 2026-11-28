@@ -32,7 +32,7 @@ enum class SessionState { OPEN, COMPLETED }
 
 enum class CoverOwnerType { WORK, COLLECTION, SERIES }
 
-enum class ExternalProvider { GOOGLE_BOOKS, OPEN_LIBRARY, WIKIDATA, OTHER }
+enum class ExternalProvider { GOOGLE_BOOKS, OPEN_LIBRARY, WIKIDATA, FANTLAB, OTHER }
 
 /** Statuses that describe an unfinished passage and therefore must be unique per work. */
 val ReadingStatus.isOpen: Boolean

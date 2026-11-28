@@ -213,9 +213,12 @@
     <string name="catalog_all_failed">Источники недоступны. Добавьте книгу вручную — библиотека работает офлайн.</string>
     <string name="catalog_source">Источник: %1$s</string>
     <string name="catalog_source_generic">Каталог</string>
+    <string name="catalog_original_title">Оригинал: %1$s</string>
+    <string name="catalog_editions_count">Изданий: %1$d</string>
+    <string name="catalog_series">Серия: %1$s</string>
     <string name="catalog_import">Добавить в библиотеку</string>
     <string name="catalog_imported">Уже добавлено</string>
-    <string name="catalog_attribution">Метаданные: Open Library, Google Books, Wikidata (CC0).</string>
+    <string name="catalog_attribution">Метаданные: FantLab, Open Library, Google Books, Wikidata.</string>
     <string name="catalog_error">Не удалось выполнить поиск</string>
     <string name="catalog_isbn">ISBN: %1$s</string>
     <string name="catalog_year">Год: %1$s</string>
@@ -294,6 +297,7 @@
 
 
     <!-- Catalogue providers and search states -->
+    <string name="provider_fantlab">FantLab</string>
     <string name="provider_open_library">Open Library</string>
     <string name="provider_google_books">Google Books</string>
     <string name="provider_wikidata">Wikidata</string>

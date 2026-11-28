@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.librarium.app.R
+import com.librarium.app.core.ui.workTypeText
 import com.librarium.app.design.component.CoverPlaceholder
 import com.librarium.app.design.component.MetaText
 import com.librarium.app.design.theme.LocalLibrariumColors
@@ -58,12 +59,23 @@ internal fun CatalogueRow(book: CatalogueBook, importing: Boolean, onImport: () 
                 overflow = TextOverflow.Ellipsis,
             )
             if (book.authors.isNotEmpty()) MetaText(book.authors.joinToString(", "))
+            book.originalTitle?.let { original ->
+                MetaText(stringResource(R.string.catalog_original_title, original))
+            }
+            book.workType?.let { type -> MetaText(workTypeText(type)) }
+            book.seriesTitle?.let { series ->
+                MetaText(stringResource(R.string.catalog_series, series))
+            }
             val details = buildList {
                 book.publishedYear?.let { add(it.toString()) }
                 book.publisher?.let { add(it) }
                 (book.isbn13 ?: book.isbn10)?.let { add(stringResource(R.string.catalog_isbn, it)) }
             }
             if (details.isNotEmpty()) MetaText(details.joinToString(" · "))
+            val editionCount = book.allEditions().size
+            if (editionCount > 1) {
+                MetaText(stringResource(R.string.catalog_editions_count, editionCount))
+            }
             MetaText(
                 stringResource(
                     R.string.catalog_source,

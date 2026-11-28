@@ -6,6 +6,7 @@ import com.librarium.app.core.diagnostics.CatalogueDiagnostics
 import com.librarium.app.core.network.AndroidNetworkStatus
 import com.librarium.app.core.network.NetworkStatus
 import com.librarium.app.data.remote.BookSearchProvider
+import com.librarium.app.data.remote.FantLabProvider
 import com.librarium.app.data.remote.GoogleBooksProvider
 import com.librarium.app.data.remote.OpenLibraryProvider
 import com.librarium.app.data.remote.WikidataProvider
@@ -51,6 +52,11 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    fun provideFantLabProvider(client: OkHttpClient, json: Json): FantLabProvider =
+        FantLabProvider(client, json)
+
+    @Provides
+    @Singleton
     fun provideGoogleBooksProvider(client: OkHttpClient, json: Json): GoogleBooksProvider =
         GoogleBooksProvider(client, json)
 
@@ -64,14 +70,16 @@ object NetworkModule {
     fun provideWikidataProvider(client: OkHttpClient, json: Json): WikidataProvider =
         WikidataProvider(client, json)
 
-    /** Open Library and Wikidata are dependable keyless sources; Google Books is best effort. */
+    /** FantLab is first for Russian metadata; the others remain independent. */
     @Provides
     @Singleton
     fun provideSearchProviders(
+        fantLab: FantLabProvider,
         openLibrary: OpenLibraryProvider,
         wikidata: WikidataProvider,
         googleBooks: GoogleBooksProvider,
-    ): @JvmSuppressWildcards List<BookSearchProvider> = listOf(openLibrary, wikidata, googleBooks)
+    ): @JvmSuppressWildcards List<BookSearchProvider> =
+        listOf(fantLab, openLibrary, wikidata, googleBooks)
 
     @Provides
     @Singleton

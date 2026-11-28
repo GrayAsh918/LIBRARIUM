@@ -60,10 +60,12 @@ class SearchResultDeduplicatorTest {
     }
 
     @Test
-    fun `different isbn values remain separate editions`() {
+    fun `different isbn values of one work merge into one card with two editions`() {
         val first = book(ExternalProvider.OPEN_LIBRARY, "a", isbn13 = "9780441013593")
         val second = book(ExternalProvider.OPEN_LIBRARY, "b", isbn13 = "9780593099322")
-        assertEquals(2, SearchResultDeduplicator.merge(listOf(first, second)).size)
+        val merged = SearchResultDeduplicator.merge(listOf(first, second))
+        assertEquals(1, merged.size)
+        assertEquals(2, merged.single().allEditions().size)
     }
 
     @Test

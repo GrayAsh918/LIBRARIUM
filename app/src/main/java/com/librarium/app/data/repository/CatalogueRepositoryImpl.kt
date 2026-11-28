@@ -7,12 +7,18 @@ import com.librarium.app.core.images.CoverStorage
 import com.librarium.app.core.time.TimeProvider
 import com.librarium.app.data.local.dao.EditionDao
 import com.librarium.app.data.local.dao.ExternalReferenceDao
+import com.librarium.app.data.local.dao.SeriesDao
+import com.librarium.app.data.local.dao.SeriesWorkDao
 import com.librarium.app.data.local.entity.EditionEntity
 import com.librarium.app.data.local.entity.ExternalReferenceEntity
+import com.librarium.app.data.local.entity.SeriesEntity
+import com.librarium.app.data.local.entity.SeriesWorkEntity
 import com.librarium.app.data.remote.SearchCoordinator
 import com.librarium.app.domain.catalogue.CatalogueSearchSnapshot
 import com.librarium.app.domain.model.CatalogueBook
+import com.librarium.app.domain.model.CatalogueEdition
 import com.librarium.app.domain.model.CoverDraft
+import com.librarium.app.domain.model.ExternalProvider
 import com.librarium.app.domain.model.WorkDraft
 import com.librarium.app.domain.model.WorkType
 import com.librarium.app.domain.repository.CatalogueRepository
@@ -37,6 +43,8 @@ class CatalogueRepositoryImpl @Inject constructor(
     private val db: LibrariumDatabase,
     private val editionDao: EditionDao,
     private val externalReferenceDao: ExternalReferenceDao,
+    private val seriesDao: SeriesDao,
+    private val seriesWorkDao: SeriesWorkDao,
     private val time: TimeProvider,
 ) : CatalogueRepository {
 
@@ -44,20 +52,15 @@ class CatalogueRepositoryImpl @Inject constructor(
         coordinator.search(query, page)
 
     override suspend fun importBook(book: CatalogueBook): String {
-        val existingIsbn = book.isbn13 ?: book.isbn10
-        if (!existingIsbn.isNullOrBlank()) {
-            val edition = editionDao.findByIsbn(existingIsbn)
-            if (edition != null) {
-                persistReferences(edition.workId, edition.id, book)
-                return edition.workId
-            }
-        }
-        val existingByTitle = findExistingByTitle(book)
-        if (existingByTitle != null) {
-            persistReferences(existingByTitle, null, book)
-            return existingByTitle
+        val existing = findExisting(book)
+        if (existing != null) {
+            persistEditionsAndReferences(existing, book)
+            ensureSeries(existing, book)
+            return existing
         }
 
+        val editions = book.allEditions()
+        val preferred = editions.firstOrNull()
         val cover = book.coverUrl?.let { url -> downloadCover(url, book) }
         val workId = workRepository.saveWork(
             WorkDraft(
@@ -65,72 +68,82 @@ class CatalogueRepositoryImpl @Inject constructor(
                 subtitle = book.subtitle,
                 authors = book.authors,
                 description = book.description,
-                publicationYear = book.publishedYear,
-                languageCode = book.languageCode,
-                workType = WorkType.OTHER,
-                pageCount = book.pageCount,
+                publicationYear = book.publishedYear ?: preferred?.year,
+                languageCode = book.languageCode ?: preferred?.languageCode,
+                workType = book.workType ?: WorkType.OTHER,
+                pageCount = book.pageCount ?: preferred?.pageCount,
                 coverDraft = cover,
             ),
         )
-
-        val now = time.nowEpochMs()
-        val editionId = if (hasEditionData(book)) UUID.randomUUID().toString() else null
-        db.withTransaction {
-            if (editionId != null) {
-                editionDao.upsert(
-                    EditionEntity(
-                        id = editionId,
-                        workId = workId,
-                        title = book.title,
-                        publisher = book.publisher,
-                        publicationYear = book.publishedYear,
-                        isbn10 = book.isbn10,
-                        isbn13 = book.isbn13,
-                        languageCode = book.languageCode,
-                        pageCount = book.pageCount,
-                        formatHint = null,
-                        createdAt = now,
-                        updatedAt = now,
-                    ),
-                )
-            }
-            book.allSources().forEach { source ->
-                val previous = externalReferenceDao.find(source.provider, source.externalId)
-                externalReferenceDao.upsert(
-                    ExternalReferenceEntity(
-                        provider = source.provider,
-                        externalId = source.externalId,
-                        id = previous?.id ?: UUID.randomUUID().toString(),
-                        workId = workId,
-                        editionId = editionId ?: previous?.editionId,
-                        externalUrl = source.url ?: previous?.externalUrl,
-                        lastFetchedAt = now,
-                    ),
-                )
-            }
-        }
+        persistEditionsAndReferences(workId, book)
+        ensureSeries(workId, book)
         return workId
     }
 
-    private suspend fun findExistingByTitle(book: CatalogueBook): String? {
-        val title = normalizeForMatch(book.title)
+    private suspend fun findExisting(book: CatalogueBook): String? {
+        extractIsbns(book).forEach { isbn ->
+            editionDao.findByIsbn(isbn)?.let { return it.workId }
+        }
+        val titles = normalizedTitles(book)
         val author = normalizeForMatch(book.authors.firstOrNull().orEmpty())
-        if (title.isEmpty() || author.isEmpty()) return null
+        if (titles.isEmpty() || author.isEmpty()) return null
         return workRepository.observeLibrary().first()
             .firstOrNull { summary ->
-                normalizeForMatch(summary.work.title) == title &&
+                normalizeForMatch(summary.work.title) in titles &&
                     normalizeForMatch(summary.authorNames.substringBefore(',')) == author &&
                     (book.publishedYear == null ||
                         summary.work.publicationYear == null ||
-                        summary.work.publicationYear == book.publishedYear)
+                        book.publishedYear == summary.work.publicationYear)
             }
             ?.work
             ?.id
     }
 
-    private suspend fun persistReferences(workId: String, editionId: String?, book: CatalogueBook) {
+    private fun extractIsbns(book: CatalogueBook): List<String> =
+        (listOfNotNull(book.isbn13, book.isbn10) + book.allEditions().flatMap {
+            listOfNotNull(it.isbn13, it.isbn10)
+        }).map { it.replace("-", "").trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+
+    private fun normalizedTitles(book: CatalogueBook): Set<String> =
+        (listOfNotNull(book.title, book.originalTitle) + book.altTitles)
+            .map(::normalizeForMatch)
+            .filter { it.isNotEmpty() }
+            .toSet()
+
+    private suspend fun persistEditionsAndReferences(workId: String, book: CatalogueBook) {
         val now = time.nowEpochMs()
         db.withTransaction {
+            book.allEditions().forEach { edition ->
+                val isbn = edition.isbn13 ?: edition.isbn10
+                val byIsbn = isbn?.let { editionDao.findByIsbn(it) }
+                val byReference = edition.externalId?.let {
+                    externalReferenceDao.find(ExternalProvider.FANTLAB, it)
+                }
+                val editionId = when {
+                    byIsbn != null && byIsbn.workId == workId -> byIsbn.id
+                    byReference?.editionId != null && byReference.workId == workId -> byReference.editionId
+                    byIsbn != null -> null
+                    else -> createEdition(workId, edition, now)
+                }
+                if (editionId == null) return@forEach
+                edition.externalId?.let { externalId ->
+                    val previous = externalReferenceDao.find(ExternalProvider.FANTLAB, externalId)
+                    externalReferenceDao.upsert(
+                        ExternalReferenceEntity(
+                            provider = ExternalProvider.FANTLAB,
+                            externalId = externalId,
+                            id = previous?.id ?: UUID.randomUUID().toString(),
+                            workId = workId,
+                            editionId = editionId,
+                            externalUrl = edition.sourceUrl ?: previous?.externalUrl,
+                            lastFetchedAt = now,
+                        ),
+                    )
+                }
+            }
+
             book.allSources().forEach { source ->
                 val previous = externalReferenceDao.find(source.provider, source.externalId)
                 externalReferenceDao.upsert(
@@ -139,7 +152,7 @@ class CatalogueRepositoryImpl @Inject constructor(
                         externalId = source.externalId,
                         id = previous?.id ?: UUID.randomUUID().toString(),
                         workId = workId,
-                        editionId = editionId ?: previous?.editionId,
+                        editionId = previous?.editionId,
                         externalUrl = source.url ?: previous?.externalUrl,
                         lastFetchedAt = now,
                     ),
@@ -148,12 +161,77 @@ class CatalogueRepositoryImpl @Inject constructor(
         }
     }
 
-    private fun hasEditionData(book: CatalogueBook): Boolean =
-        !book.isbn10.isNullOrBlank() ||
-            !book.isbn13.isNullOrBlank() ||
-            !book.publisher.isNullOrBlank() ||
-            book.pageCount != null ||
-            !book.languageCode.isNullOrBlank()
+    private suspend fun createEdition(workId: String, source: CatalogueEdition, now: Long): String {
+        val id = UUID.randomUUID().toString()
+        editionDao.upsert(
+            EditionEntity(
+                id = id,
+                workId = workId,
+                title = source.title,
+                publisher = source.publisher,
+                publicationYear = source.year,
+                isbn10 = source.isbn10,
+                isbn13 = source.isbn13,
+                languageCode = source.languageCode,
+                pageCount = source.pageCount,
+                formatHint = null,
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+        return id
+    }
+
+    private suspend fun ensureSeries(workId: String, book: CatalogueBook) {
+        val title = book.seriesTitle?.trim()?.takeIf { it.isNotEmpty() } ?: return
+        val now = time.nowEpochMs()
+        db.withTransaction {
+            val existingSeries = seriesDao.getAll().firstOrNull {
+                normalizeForMatch(it.name) == normalizeForMatch(title)
+            }
+            val seriesId = existingSeries?.id ?: UUID.randomUUID().toString()
+            if (existingSeries == null) {
+                seriesDao.upsert(
+                    SeriesEntity(
+                        id = seriesId,
+                        name = title,
+                        description = null,
+                        coverId = null,
+                        createdAt = now,
+                        updatedAt = now,
+                    ),
+                )
+            }
+            val alreadyLinked = seriesWorkDao.getForWork(workId).any { it.seriesId == seriesId }
+            if (!alreadyLinked) {
+                val position = book.seriesPosition?.toDouble()
+                    ?: (seriesWorkDao.maxPosition(seriesId) + 1.0)
+                seriesWorkDao.upsert(
+                    SeriesWorkEntity(
+                        seriesId = seriesId,
+                        workId = workId,
+                        position = position,
+                        positionLabel = null,
+                        addedAt = now,
+                    ),
+                )
+            }
+            book.seriesExternalId?.let { externalId ->
+                val previous = externalReferenceDao.find(ExternalProvider.FANTLAB, externalId)
+                externalReferenceDao.upsert(
+                    ExternalReferenceEntity(
+                        provider = ExternalProvider.FANTLAB,
+                        externalId = externalId,
+                        id = previous?.id ?: UUID.randomUUID().toString(),
+                        workId = workId,
+                        editionId = null,
+                        externalUrl = previous?.externalUrl,
+                        lastFetchedAt = now,
+                    ),
+                )
+            }
+        }
+    }
 
     private suspend fun downloadCover(url: String, book: CatalogueBook): CoverDraft? =
         withContext(Dispatchers.IO) {
