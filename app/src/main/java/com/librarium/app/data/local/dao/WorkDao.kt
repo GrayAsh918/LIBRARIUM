@@ -146,6 +146,7 @@ interface CoverDao {
         WHERE id NOT IN (SELECT coverId FROM works WHERE coverId IS NOT NULL)
           AND id NOT IN (SELECT coverId FROM collections WHERE coverId IS NOT NULL)
           AND id NOT IN (SELECT coverId FROM series WHERE coverId IS NOT NULL)
+          AND id NOT IN (SELECT coverId FROM series_catalogue_items WHERE coverId IS NOT NULL)
         """,
     )
     suspend fun deleteUnreferenced()

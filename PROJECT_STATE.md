@@ -2,7 +2,7 @@
 
 Status: working Android application with a local Room v3 library, reading engine, statistics,
 resilient catalogue search, independent cycle catalogue, and ZIP backup. Builds, unit tests and
-lint pass on 2026-11-28 (119 JVM tests, 25 suites).
+lint pass on 2026-11-28 (120 JVM tests, 25 suites).
 
 ## Completed
 
@@ -40,7 +40,7 @@ lint pass on 2026-11-28 (119 JVM tests, 25 suites).
   backward compatible with v1.
 - JVM unit tests (rules, statistics, filtering, Room, timer, backup, providers, coordinator, cache,
   migration, work-type persistence, cycle synchronization, identity conflicts and selector UI) —
-  119 tests, 0 failures.
+  120 tests, 0 failures.
 
 ## Known limitations
 

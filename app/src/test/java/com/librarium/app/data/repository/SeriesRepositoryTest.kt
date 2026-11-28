@@ -172,6 +172,33 @@ class SeriesRepositoryTest : DatabaseTestBase() {
     }
 
     @Test
+    fun `catalogue cover is not removed as unreferenced`() = runBlocking {
+        db.coverDao().upsert(
+            com.librarium.app.data.local.entity.CoverEntity(
+                id = "c2", relativePath = "covers/c2.jpg", thumbnailRelativePath = null,
+                mimeType = "image/jpeg", width = 100, height = 150, sha256 = "y",
+                sourceProvider = "FANTLAB", sourceUrl = null, createdAt = 1,
+            ),
+        )
+        db.seriesDao().upsert(
+            SeriesEntity(
+                id = "s1", name = "Цикл", description = null, coverId = null,
+                createdAt = 1, updatedAt = 1, provider = ExternalProvider.FANTLAB,
+                externalId = "series:72",
+            ),
+        )
+        db.seriesCatalogueItemDao().upsert(
+            SeriesCatalogueItemEntity(
+                id = "i1", seriesId = "s1", provider = ExternalProvider.FANTLAB,
+                externalId = "work:18", title = "Книга", authors = "Автор", coverId = "c2",
+                status = SeriesCatalogueStatus.AVAILABLE, lastUpdatedAt = 1,
+            ),
+        )
+        db.coverDao().deleteUnreferenced()
+        assertNotNull(db.coverDao().getById("c2"))
+    }
+
+    @Test
     fun `existing series keeps working with synthetic local item`() = runBlocking {
         db.seriesDao().upsert(SeriesEntity("legacy", "Старый цикл", null, null, 1, 1))
         db.workDao().upsert(work("w1", "Книга"))

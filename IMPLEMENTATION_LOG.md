@@ -327,7 +327,7 @@ from all keyless sources. Raw output: `app/build/audit/live-results.txt` (genera
 
 ### Verification
 
-- `.\gradlew.bat cleanTestDebugUnitTest testDebugUnitTest` — 119 tests, 0 failures across 25
+- `.\gradlew.bat cleanTestDebugUnitTest testDebugUnitTest` — 120 tests, 0 failures across 25
   suites.
 - `.\gradlew.bat lintDebug` — 0 errors, 95 warnings.
 - `.\gradlew.bat assembleDebug` — BUILD SUCCESSFUL.
