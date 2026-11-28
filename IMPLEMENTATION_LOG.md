@@ -8,3 +8,152 @@ Keep this file current as implementation progresses.
 - Prepared initial launcher icon assets.
 - No Android source code has been generated yet.
 - Next: verify local development environment, then initialize the Android project.
+
+
+## 2026-11-28 — Environment audit
+
+- JDK 21 (Temurin 21.0.12.1) present; `JAVA_HOME` unchanged.
+- Android SDK at `%LOCALAPPDATA%\Android\Sdk`; platforms 34/35/36, build-tools 35/36/37.
+- Gradle not installed globally. Cached wrapper distributions include 8.14 and 9.3.1.
+  The project wrapper was created from the cached Gradle 8.14 distribution; wrapper scripts/JAR
+  were copied from an existing local project because the `wrapper` task could not validate the
+  distribution URL in this environment (the distribution itself is present and used).
+- Network access to Google Maven / Maven Central / services.gradle.org is available.
+
+## 2026-11-28 — Document conflicts and decisions
+
+1. **DI framework.** `docs/ARCHITECTURE.md` §4 recommends a manual `AppContainer` for v1, but the
+   mission explicitly requires Hilt in Phase 0 and in the stack section. Decision: use Hilt
+   (KSP, no kapt). Rationale: explicit user requirement; the graph has ~25 bindings.
+2. **Reading statuses and formats.** The mission text mentions `LISTENING` and `PAPER`; `PRD.md`
+   §4.6/§4.8 fixes statuses to PLANNED / IN_PROGRESS / PAUSED / COMPLETED / ABANDONED and formats
+   to EBOOK / AUDIO, with “Читаю/Слушаю” derived from format + IN_PROGRESS. Decision: follow the
+   PRD (product source of truth). `PAPER` remains only as informational `EditionFormat`.
+3. **Toolchain baseline.** `ARCHITECTURE.md` proposes AGP 9.4.0 + Gradle 9.6 + compileSdk 37.
+   API 37 is not installed and must not be installed in this run; AGP 9 built-in Kotlin adds
+   risk with KSP/Hilt. Decision: AGP 8.13.1 + Gradle 8.14 + Kotlin 2.2.20 + compileSdk 36.
+   Details and sources in `docs/TECH_STACK.md`.
+4. **Charts.** Vico was considered; a small Compose Canvas bar chart is used instead
+   (`design/component/BarChart.kt`) to avoid an extra dependency. All required monthly metrics
+   are rendered with accessible labels.
+5. **WorkManager** is not needed in v1 (no background work). Retrofit 2.11 + OkHttp 4.12 are used
+   for catalogue providers.
+
+## 2026-11-28 — Phase 0: foundation
+
+- Single-module Android project `com.librarium.app`, minSdk 26, compile/targetSdk 36.
+- Version catalog, Hilt, KSP, Room schema export, Kotlin serialization, Compose compiler plugin.
+- LIBRARIUM design tokens (canvas/surface/ink/accent…), serif/sans typography, shapes.
+- Adaptive launcher icon copied from `assets/android-res`.
+- Four-destination navigation shell, Russian string resources, edge-to-edge activity.
+- Verified: `gradlew.bat assembleDebug` → BUILD SUCCESSFUL, APK produced.
+
+## 2026-11-28 — Phase 1: data and domain
+
+- Room v1 schema: works, authors, work_authors, editions, series, series_works, collections,
+  collection_items, reading_records, reading_sessions, covers, external_references.
+- Schema exported to `app/schemas/.../1.json`. No destructive migrations; migrations array is
+  empty because the initial schema is version 1.
+- UUID string IDs, foreign keys with cascades, indexes on relation columns and dates.
+- Single unfinished record per work: nullable unique `activeKey` (= workId while
+  PLANNED/IN_PROGRESS/PAUSED, NULL when terminal).
+- Single open timer globally: nullable unique `openTimerKey` (= "GLOBAL").
+- Domain models, repository interfaces, pure rules (`ReadingRules`, `TimerRules`,
+  `LibraryStatisticsCalculator`, `LibraryFiltering`).
+- Repositories join one Room snapshot (`LibraryDataStore`) so library, detail and statistics
+  views cannot disagree.
+- Transactional writes via `withTransaction`. Insert paths use `@Insert(ABORT)` and update paths
+  `@Update` (not `@Upsert`) so unique invariants fail instead of silently rewriting rows.
+- Covers: import/download → sampled decode → 1200px medium + 360px thumbnail JPEG in
+  app-internal `files/covers`; DB stores relative paths, dimensions, SHA-256. URLs are metadata.
+
+## 2026-11-28 — Phase 2/3/4: library, reading engine, groupings
+
+- Home: greeting/date, active e-book and audiobook cards, running-timer banner, month summary,
+  recently completed, empty state.
+- Library: works/series/collections tabs, cover grid and compact list, local search across
+  title/subtitle/author/series/collection, status filters, locale-aware sorting, stable keys.
+- Work editor: manual creation/editing, authors, type, optional metadata, SAF image picker,
+  local thumbnail; works offline.
+- Work detail: hero, reading actions, history with delete, memberships with add dialogs,
+  aggregate active time, inclusive calendar duration, metadata, description.
+- Reading engine: status transitions, date pickers, re-read via new record, persisted OPEN timer,
+  one-second UI tick without DB writes, reboot/clock anomaly confirmation, manual sessions with
+  chosen date, duration edit/delete, audiobook date-only flow.
+- Series/collection screens: create/edit with cover, ordered members, add/remove, move up/down,
+  completion marking, unique-work progress, aggregate time, delete without deleting works.
+
+## 2026-11-28 — Phase 5: catalogue integration
+
+- `BookCatalogueProvider` contract with independent adapters:
+  - Google Books (`books/v1/volumes`, no API key) — title, subtitle, authors, description,
+    year, language, page count, publisher, ISBN-10/13, thumbnail.
+  - Open Library (`search.json` + Covers API, no key) — title, authors, year, ISBN, cover id.
+- Aggregator runs both providers concurrently, returns partial results when one fails, reports
+  failed providers in the UI, and de-duplicates conservatively by ISBN or normalized
+  title+author+year. Distinct editions are kept.
+- Selecting a result downloads the cover bytes (8 MB cap, HTTPS), re-encodes via CoverStorage to a
+  local file, then creates a canonical Work. Catalogue failures never block manual creation.
+- Attribution text is shown in search and settings.
+
+## 2026-11-28 — Phase 6: statistics
+
+- Unique completed works vs completed reading records, completed this month/year, total active
+  e-book time, average active time per completed e-book record, average inclusive calendar days.
+- Monthly completion and reading-time charts (12 months, Compose Canvas, accessible summary).
+- Top authors by completed works, format breakdown, series/collection progress and aggregate time.
+- Empty state and “—” placeholders instead of invented numbers.
+
+## 2026-11-28 — Phase 7: backup and polish
+
+- Versioned ZIP backup: `manifest.json`, `data.json`, `covers/...`.
+  - `manifest.json` carries format version, creation time, app version, per-table counts and
+    SHA-256 of `data.json`.
+  - Import validates ZIP entry paths (no traversal), entry size limits, checksum, schema version
+    and counts before touching the library; cover bytes must decode as images.
+  - MERGE remaps conflicting IDs (UUIDs), reuses identical covers by SHA-256 and never overwrites
+    existing rows. REPLACE clears the library only after a separate destructive confirmation.
+  - Open timers are not restored (they would be phantom sessions); the number is reported.
+  - A failed import leaves the previous library intact and removes newly written cover files.
+- SAF document pickers for export/import; preview dialog before merge/replace.
+- Accessibility: content descriptions for covers and icons, semantic chart description,
+  48dp touch targets, system font scaling via sp() and Material defaults.
+- Known limitation: editing a manually entered session changes its duration but not its date;
+  the user can delete and re-add for a different date.
+- Known limitation: series/collection cover is stored and shown on the detail screen, but the
+  library tab rows currently show the designed placeholder for group cards.
+
+## 2026-11-28 — Tests
+
+JVM tests (`app/src/test`), all executed with Robolectric where Room is required:
+
+- `ReadingRulesTest` — allowed/forbidden transitions, inclusive calendar days, invalid ranges.
+- `TimerRulesTest` — monotonic timing, reboot, clock jump, missing marker, tolerance.
+- `LibraryStatisticsCalculatorTest` — re-reads vs unique works, open sessions excluded,
+  audiobook time, group progress, invalid dates, empty library.
+- `LibraryFilteringTest` — search by title/author/series/collection, status filter, sorting.
+- `LibrariumDatabaseTest` — work in multiple series/collections without duplication, author
+  order, collection unique membership, ordering.
+- `ReadingRecordsDatabaseTest` — single active record, re-read, cascades, single OPEN timer,
+  session aggregation.
+- `ReadingTimerControllerTest` — persisted open timer, restore after “process death”, stop,
+  reboot confirmation, second timer rejection, manual session, completion, invalid durations,
+  completion-before-start rejection.
+- `BackupZipperTest` — archive roundtrip with covers, checksum tamper, unsupported version.
+
+Instrumentation/UI tests are not included yet; no device/emulator was started in this run.
+
+## 2026-11-28 — Verification and remaining work
+
+- `gradlew.bat assembleDebug` — BUILD SUCCESSFUL; APK at `app/build/outputs/apk/debug/app-debug.apk`.
+- `gradlew.bat testDebugUnitTest` — BUILD SUCCESSFUL (44 tests).
+- `gradlew.bat lintDebug` — BUILD SUCCESSFUL after fixing `local.properties`, backup rules and
+  a `LocalResources` usage; remaining warnings are non-blocking (mostly unused string resources
+  kept for future screens).
+- Not implemented / next steps:
+  - Compose UI/instrumentation tests for add-work, timer, manual session and collection flows.
+  - Editing the date of an existing manual session (duration only today).
+  - Series/collection covers on library cards.
+  - Optional DataStore-persisted grid/list preference (currently screen state).
+  - KSP/Room must be re-run after schema changes; add explicit migrations when version 2 appears.
+
