@@ -94,10 +94,18 @@ class CatalogueRepositoryImpl @Inject constructor(
         val titles = normalizedTitles(book)
         val author = normalizeForMatch(book.authors.firstOrNull().orEmpty())
         val library = workRepository.observeLibrary().first()
+        val referencesByWork = externalReferenceDao.getAll().groupBy { it.workId }
+        fun hasProviderIdentityConflict(workId: String): Boolean {
+            val sameProvider = referencesByWork[workId].orEmpty()
+                .filter { it.provider == book.provider && it.editionId == null }
+            return sameProvider.isNotEmpty() &&
+                sameProvider.none { it.externalId == book.externalId }
+        }
 
         if (titles.isNotEmpty() && author.isNotEmpty()) {
             library.firstOrNull { summary ->
-                normalizeForMatch(summary.work.title) in titles &&
+                !hasProviderIdentityConflict(summary.work.id) &&
+                    normalizeForMatch(summary.work.title) in titles &&
                     normalizeForMatch(summary.authorNames.substringBefore(',')) == author &&
                     (book.publishedYear == null ||
                         summary.work.publicationYear == null ||
@@ -108,6 +116,13 @@ class CatalogueRepositoryImpl @Inject constructor(
         // ISBN is only a hint. It must not merge different works or authors.
         extractIsbns(book).forEach { isbn ->
             val edition = editionDao.findByIsbn(isbn) ?: return@forEach
+            if (hasProviderIdentityConflict(edition.workId)) {
+                diagnostics.importConflict(
+                    "ISBN $isbn belongs to work ${edition.workId} with a different " +
+                        "${book.provider.name} work ID; incoming ${book.externalId} kept separate",
+                )
+                return@forEach
+            }
             val summary = library.firstOrNull { it.work.id == edition.workId }
             val sameTitle = summary != null && normalizeForMatch(summary.work.title) in titles
             val sameAuthor = summary != null &&

@@ -293,7 +293,7 @@ class CatalogueImportTest : DatabaseTestBase() {
         )
         val second = fantLabBook.copy(
             externalId = "work:2",
-            title = "Книга Б",
+            title = "Книга А",
             sources = listOf(CatalogueSource(ExternalProvider.FANTLAB, "work:2")),
         )
 
@@ -361,7 +361,7 @@ class CatalogueImportTest : DatabaseTestBase() {
             altTitles = listOf("Nine Princes in Amber"),
             isbn13 = null,
             editions = emptyList(),
-            sources = listOf(CatalogueSource(ExternalProvider.FANTLAB, "work:18")),
+            sources = listOf(CatalogueSource(ExternalProvider.WIKIDATA, "Q1")),
         )
         val second = fantLabBook.copy(
             externalId = "work:99",

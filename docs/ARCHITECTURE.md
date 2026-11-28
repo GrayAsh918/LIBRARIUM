@@ -310,9 +310,11 @@ Create `docs/decisions/` only when a decision needs a durable rationale. Initial
 `CatalogueRepositoryImpl.findExisting` now resolves identity in this order:
 
 1. `ExternalReference (provider, work externalId)` — strongest identity.
-2. Normalized title/original/alternative title plus author and compatible year.
+2. Normalized title/original/alternative title plus author and compatible year, but only if the
+   existing Work has no different work ID from the same provider. Two distinct FantLab work IDs are
+   therefore never merged even when title, author and ISBN coincide.
 3. ISBN only as a hint, and only when the existing edition's Work has the same normalized title
-   **and** author. ISBN alone never merges two works.
+   **and** author and no conflicting same-provider work ID. ISBN alone never merges two works.
 
 `persistEditionsAndReferences` independently rejects an edition/reference that already belongs to a
 different Work. It logs the conflict through `CatalogueDiagnostics` and does not overwrite the

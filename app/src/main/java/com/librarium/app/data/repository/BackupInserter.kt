@@ -18,6 +18,7 @@ import com.librarium.app.data.local.dao.WorkAuthorDao
 import com.librarium.app.data.local.dao.WorkDao
 import com.librarium.app.data.local.entity.CoverEntity
 import com.librarium.app.domain.backup.ImportMode
+import com.librarium.app.domain.model.SeriesSyncStatus
 import com.librarium.app.domain.model.isTerminal
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -80,7 +81,26 @@ class BackupInserter @Inject constructor(
 
         data.series.forEach { series ->
             val newId = maps.series[series.id] ?: return@forEach
-            seriesDao.upsert(series.copy(id = newId, coverId = series.coverId?.let { maps.covers[it] }))
+            val existing = if (mode == ImportMode.MERGE) seriesDao.getById(newId) else null
+            seriesDao.upsert(
+                if (existing != null) {
+                    series.copy(
+                        id = newId,
+                        coverId = series.coverId?.let { maps.covers[it] } ?: existing.coverId,
+                        provider = series.provider ?: existing.provider,
+                        externalId = series.externalId ?: existing.externalId,
+                        syncStatus = if (series.syncStatus == SeriesSyncStatus.NOT_LOADED) {
+                            existing.syncStatus
+                        } else {
+                            series.syncStatus
+                        },
+                        lastSyncedAt = series.lastSyncedAt ?: existing.lastSyncedAt,
+                        lastSyncAttemptAt = series.lastSyncAttemptAt ?: existing.lastSyncAttemptAt,
+                    )
+                } else {
+                    series.copy(id = newId, coverId = series.coverId?.let { maps.covers[it] })
+                },
+            )
         }
 
         data.seriesWorks.forEach { link ->
@@ -92,12 +112,13 @@ class BackupInserter @Inject constructor(
         data.seriesCatalogueItems.forEach { item ->
             val seriesId = maps.series[item.seriesId] ?: return@forEach
             val newId = maps.catalogueItems[item.id] ?: item.id
+            val existing = if (mode == ImportMode.MERGE) seriesCatalogueItemDao.getById(newId) else null
             seriesCatalogueItemDao.upsert(
                 item.copy(
                     id = newId,
                     seriesId = seriesId,
-                    workId = item.workId?.let { maps.works[it] },
-                    coverId = item.coverId?.let { maps.covers[it] },
+                    workId = item.workId?.let { maps.works[it] } ?: existing?.workId,
+                    coverId = item.coverId?.let { maps.covers[it] } ?: existing?.coverId,
                 ),
             )
         }
